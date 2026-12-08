@@ -11,7 +11,18 @@ Screens use **semantic** utilities (`bg-surface`, `text-ink`, `border-line`, `bg
 
 **One bold element:** the **texture spectrum**, a horizontal soft → semi-dry → dry scale. It appears on the Home page as a picker and on every product page as the taste profile, next to the sweetness meter. Dates are bought by texture, and no Bangladeshi date shop shows it. Everything around it stays quiet.
 
-**Motion:** a single orchestrated hero entrance (`hero-rise`, staggered over about 600 ms). Every other animation responds to a user action: drawers, modals, toasts, the add-to-cart confirmation. All of it is disabled under `prefers-reduced-motion`.
+**Motion:** a page-load hero entrance (`hero-rise`) plus restrained scroll motion (`src/components/motion.js`). Only `transform`, `opacity` and `clip-path` are animated (GPU-friendly, no layout shift). One easing curve everywhere, `--ease-premium: cubic-bezier(.16,1,.3,1)`, with durations of 0.7–1.4s.
+
+| Effect | Where | Spec |
+|---|---|---|
+| Hero parallax | Home hero | Image drifts at 0.3× scroll speed (scale 1.06 hides edges); copy moves 0.12× and fades to 40% by the hero's end. rAF-throttled, passive listener |
+| Reveal (`data-reveal`) | Section heads, text blocks, FAQ | Opacity 0→1, rise 18px, fires when the element's top crosses 88% of the viewport. Plays once |
+| Stagger (`data-reveal="stagger"`) | Product grids, categories, trust strip, origins, promises, reviews | Children rise 22px, 70ms apart (capped at 8 steps). The texture panel restaggers when the user changes texture |
+| Image unveil (`data-reveal="image"`) | Gift banner, orchard photo | Frame opens from a 7% inset to full while the photo settles from scale 1.1 to 1 |
+| Spectrum draw (`data-reveal="bar"`) | Texture spectrum bar | Draws left to right over 1.4s |
+| Header elevation | Sticky header | `shadow-2` after 8px of scroll |
+
+Hidden states apply only under `html.motion-ok`, set in `index.html` when IntersectionObserver exists and the user has **not** asked for reduced motion. Reduced-motion users, print and old browsers see everything, static. After each entrance (2.2s) the styles step aside with `revert-layer`, so hover effects work normally. Admin and account screens have no scroll motion, to keep them fast.
 
 ---
 

@@ -52,7 +52,7 @@ export function ProductCard({ product: p, priority = false }) {
 
 export function ProductGrid({ products, loading, count = 8, className = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4' }) {
   return (
-    <div className={`grid gap-3 sm:gap-5 ${className}`}>
+    <div key={loading ? 'loading' : 'ready'} data-reveal={loading ? undefined : 'stagger'} className={`grid gap-3 sm:gap-5 ${className}`}>
       {loading
         ? Array.from({ length: count }).map((_, i) => <div key={i} className="overflow-hidden rounded-[var(--radius-lg)] border border-line"><Skeleton className="aspect-square rounded-none" /><div className="space-y-2 p-4"><Skeleton className="h-3 w-1/2" /><Skeleton className="h-5 w-3/4" /><Skeleton className="h-5 w-1/3" /></div></div>)
         : products.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 4} />)}
@@ -62,7 +62,7 @@ export function ProductGrid({ products, loading, count = 8, className = 'grid-co
 
 export function SectionHead({ title, text, action }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
+    <div data-reveal className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
       <div className="max-w-2xl">
         <h2 className="text-2xl font-bold md:text-[2rem]">{title}</h2>
         {text && <p className="mt-1.5 text-ink-muted">{text}</p>}

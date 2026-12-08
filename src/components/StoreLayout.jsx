@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useScrollReveal, useScrolled } from './motion'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Heart, Menu, Moon, Phone, Search, ShoppingBag, Sun, Trash2, Truck, User, X, MessageCircle, MapPin, Mail } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -61,12 +62,13 @@ function SearchBox({ onDone, autoFocus }) {
 function Header() {
   const { cartCount, setCartOpen, wishlist, user, categories, settings, theme, toggleTheme } = useApp()
   const [menu, setMenu] = useState(false)
+  const scrolled = useScrolled()
   const loc = useLocation()
   useEffect(() => setMenu(false), [loc.pathname, loc.search])
   const accountTo = user ? (['admin', 'manager', 'staff'].includes(user.role) ? '/admin' : '/account') : '/login'
   const navCls = ({ isActive }) => `relative py-3 text-[0.95rem] font-medium transition-colors hover:text-brand-800 dark:hover:text-link ${isActive ? 'text-brand-800 dark:text-link after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand-500' : 'text-ink-muted'}`
   return (
-    <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+    <header className={`sticky top-0 z-40 bg-surface/95 backdrop-blur transition-shadow duration-300 supports-[backdrop-filter]:bg-surface/85 ${scrolled ? 'shadow-[var(--shadow-2)]' : ''}`}>
       <div className="on-dark bg-brand-900 text-white">
         <div className="container-x flex h-9 items-center justify-between gap-4 text-[13px]">
           <p className="flex items-center gap-2 truncate"><Truck className="size-4 shrink-0 text-brand-300" aria-hidden />{settings.announcement}</p>
@@ -264,12 +266,14 @@ function FloatingWhatsApp() {
 
 export default function StoreLayout() {
   const { pathname } = useLocation()
+  const mainRef = useRef(null)
+  useScrollReveal(mainRef)
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="sr-only z-[100] rounded-md bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">মূল কনটেন্টে যান</a>
       <Header />
-      <main id="main" className="flex-1"><Outlet /></main>
+      <main id="main" ref={mainRef} className="flex-1"><Outlet /></main>
       <Footer />
       <CartDrawer />
       <FloatingWhatsApp />
