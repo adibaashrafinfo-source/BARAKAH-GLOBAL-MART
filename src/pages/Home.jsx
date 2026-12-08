@@ -1,0 +1,226 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ShieldCheck, Truck, RefreshCcw, PackageCheck, Star, ChevronDown, Banknote } from 'lucide-react'
+import api from '../services/api'
+import { useApp } from '../context/AppContext'
+import { Button, Seo } from '../components/ui'
+import { ProductGrid, ProductCard, SectionHead } from '../components/product'
+import { faqs, ORIGINS } from '../data/seed'
+import { SITE_URL } from '../services/format'
+
+const TEXTURE_STOPS = [
+  { key: 'soft', label: 'নরম ও রসালো', hint: 'মুখে দিলেই গলে যায়, মিষ্টি বেশি', at: '8%' },
+  { key: 'semi', label: 'আধা-শুকনো', hint: 'চিবিয়ে খাওয়ার মজা, মিষ্টি মাঝারি', at: '50%' },
+  { key: 'dry', label: 'শুকনো', hint: 'কম মিষ্টি, অনেকদিন ভালো থাকে', at: '92%' },
+]
+
+function TextureSpectrum({ products }) {
+  const [sel, setSel] = useState('soft')
+  const list = useMemo(() => products.filter((p) => p.texture === sel).slice(0, 4), [products, sel])
+  const stop = TEXTURE_STOPS.find((s) => s.key === sel)
+  const onKey = (e) => {
+    const i = TEXTURE_STOPS.findIndex((s) => s.key === sel)
+    if (e.key === 'ArrowRight') setSel(TEXTURE_STOPS[(i + 1) % 3].key)
+    if (e.key === 'ArrowLeft') setSel(TEXTURE_STOPS[(i + 2) % 3].key)
+  }
+  return (
+    <section className="container-x mt-20" aria-labelledby="texture-h">
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-14">
+        <div>
+          <h2 id="texture-h" className="text-2xl font-bold md:text-[2rem]">আপনি কেমন খেজুর পছন্দ করেন?</h2>
+          <p className="mt-2 max-w-lg text-ink-muted">সব খেজুর একরকম না। কেউ চান ক্যারামেলের মতো নরম, কেউ চান কম মিষ্টি আর চিবিয়ে খাওয়ার মতো। টেক্সচার বেছে নিন, মিলিয়ে দেখাচ্ছি।</p>
+        </div>
+        <div>
+          <div className="relative h-3 rounded-full" style={{ background: 'linear-gradient(90deg, var(--color-date-900), var(--color-date-500) 50%, var(--color-gold-300))' }} aria-hidden>
+            <span className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-surface bg-brand-800 shadow-[var(--shadow-2)] transition-[left] duration-300" style={{ left: stop.at }} />
+          </div>
+          <div role="tablist" aria-label="খেজুরের টেক্সচার" onKeyDown={onKey} className="mt-3 grid grid-cols-3 gap-2">
+            {TEXTURE_STOPS.map((s, i) => (
+              <button key={s.key} role="tab" aria-selected={sel === s.key} aria-controls="texture-panel" tabIndex={sel === s.key ? 0 : -1} onClick={() => setSel(s.key)}
+                className={`min-h-11 rounded-[var(--radius-md)] py-2 text-[15px] font-semibold transition-colors ${i === 0 ? 'text-left' : i === 2 ? 'text-right' : 'text-center'} ${sel === s.key ? 'text-brand-800 dark:text-link' : 'text-ink-muted hover:text-ink'}`}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <p className="mt-6 text-[15px] text-ink-muted" aria-live="polite"><b className="text-ink">{stop.label}:</b> {stop.hint}</p>
+      <div id="texture-panel" role="tabpanel" aria-label={stop.label} className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        {list.map((p) => <ProductCard key={p.id} product={p} />)}
+      </div>
+    </section>
+  )
+}
+
+export default function Home() {
+  const { categories, settings } = useApp()
+  const [products, setProducts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [reviews, setReviews] = useState([])
+  useEffect(() => {
+    api.catalog.products({ limit: 100, sort: 'popular' }).then((r) => setProducts(r.items)).finally(() => setLoading(false))
+    api.catalog.latestReviews().then(setReviews).catch(() => {})
+  }, [])
+  const featured = products.filter((p) => Number(p.is_featured)).slice(0, 8)
+  const originGroups = useMemo(() => {
+    const g = {}
+    products.filter((p) => p.category?.slug !== 'gift-box').forEach((p) => { (g[p.origin] = g[p.origin] || []).push(p.name.replace(' খেজুর', '').replace(/ \(.+\)/, '')) })
+    return Object.entries(g).sort((a, b) => b[1].length - a[1].length)
+  }, [products])
+
+  const jsonLd = [
+    { '@context': 'https://schema.org', '@type': 'Store', name: 'Barakah Global Mart', slogan: 'Shop Halal, Live Blessed', url: SITE_URL, logo: SITE_URL + '/logo.webp', image: SITE_URL + '/images/og-image.jpg', telephone: settings.phone, priceRange: '৳৳', address: { '@type': 'PostalAddress', streetAddress: 'Genda', addressLocality: 'Savar', addressRegion: 'Dhaka', addressCountry: 'BD' }, areaServed: 'BD' },
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Barakah Global Mart', url: SITE_URL, potentialAction: { '@type': 'SearchAction', target: SITE_URL + '/shop?q={search_term_string}', 'query-input': 'required name=search_term_string' } },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ]
+
+  return (
+    <>
+      <Seo path="/" description="আজওয়া, মেডজুল, সুক্কারি, মাবরুম, মাজাফাতি ও দেশি খেজুর — বাছাই করা প্রিমিয়াম খেজুর অনলাইনে অর্ডার করুন। ঢাকায় ২৪–৪৮ ঘণ্টায় ডেলিভারি, সারা দেশে ক্যাশ অন ডেলিভারি।" jsonLd={jsonLd} />
+
+      {/* HERO */}
+      <section className="on-dark relative isolate overflow-hidden bg-brand-950">
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/images/hero-sm.webp" />
+          <img src="/images/hero.webp" alt="কাঠের বাটিতে আজওয়া, মেডজুল ও সুক্কারি খেজুর, পাশে খেজুর গাছের পাতা" fetchpriority="high" width="1536" height="1024" className="absolute inset-0 -z-10 size-full object-cover object-[70%_center] md:object-center" />
+        </picture>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/70 to-brand-950/10 md:bg-gradient-to-r md:from-brand-950/95 md:via-brand-950/60 md:to-transparent" aria-hidden />
+        <div className="container-x flex min-h-[560px] items-end pb-12 pt-40 md:min-h-[600px] md:items-center md:py-20 lg:min-h-[640px]">
+          <div className="hero-rise max-w-xl text-white">
+            <p className="mb-4 text-brand-200">Shop Halal, Live Blessed</p>
+            <h1 className="text-[2.15rem] font-bold leading-[1.18] sm:text-5xl lg:text-[3.6rem] lg:leading-[1.12]">মদিনার আজওয়া থেকে যশোরের দেশি খেজুর</h1>
+            <p className="mt-5 max-w-md text-lg text-brand-100">১৫ জাতের দেশি ও বিদেশি খেজুর, হাতে বাছাই করে ফুড-গ্রেড প্যাকে। ঢাকায় ২৪–৪৮ ঘণ্টায়, সারা দেশে ক্যাশ অন ডেলিভারি।</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button as={Link} to="/shop" variant="white" size="lg">খেজুর বেছে নিন</Button>
+              <Button as={Link} to="/category/gift-box" size="lg" className="border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20">গিফট বক্স দেখুন</Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* TRUST STRIP */}
+      <section aria-label="আমাদের প্রতিশ্রুতি" className="border-b border-line bg-surface-2">
+        <ul className="container-x grid grid-cols-2 gap-x-4 gap-y-3 py-4 text-sm md:grid-cols-4 md:py-5 md:text-[15px]">
+          {[[ShieldCheck, '১০০% হালাল ও খাঁটি'], [Banknote, 'ক্যাশ অন ডেলিভারি'], [Truck, `${'৳' + Number(settings.free_shipping_min).toLocaleString('en-IN')}+ অর্ডারে ফ্রি ডেলিভারি`], [RefreshCcw, 'নষ্ট পেলে বদলে দেবো']].map(([Icon, t]) => (
+            <li key={t} className="flex items-center gap-2.5"><Icon className="size-5 shrink-0 text-brand-700 dark:text-link" aria-hidden />{t}</li>
+          ))}
+        </ul>
+      </section>
+
+      {/* CATEGORIES */}
+      <section className="container-x mt-14" aria-labelledby="cat-h">
+        <SectionHead title={<span id="cat-h">ক্যাটাগরি অনুযায়ী খুঁজুন</span>} action={<Link to="/shop" className="font-medium text-link hover:underline">সব খেজুর দেখুন</Link>} />
+        <ul className="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 lg:grid-cols-6">
+          {categories.map((c) => (
+            <li key={c.id} className="w-[42%] shrink-0 snap-start xs:w-[36%] md:w-auto">
+              <Link to={`/category/${c.slug}`} className="group block">
+                <div className="aspect-[4/5] overflow-hidden rounded-[var(--radius-lg)] bg-surface-2">
+                  <img src={c.image} alt="" loading="lazy" width="400" height="500" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                </div>
+                <h3 className="mt-2.5 font-semibold leading-snug group-hover:text-brand-800 dark:group-hover:text-link">{c.name}</h3>
+                <p className="text-sm text-ink-subtle">{c.product_count}টি পণ্য</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* TEXTURE SPECTRUM — signature element */}
+      {!loading && <TextureSpectrum products={products} />}
+
+      {/* BESTSELLERS */}
+      <section className="container-x mt-20" aria-labelledby="best-h">
+        <SectionHead title={<span id="best-h">সবচেয়ে জনপ্রিয়</span>} text="যে খেজুরগুলো গ্রাহকরা বারবার অর্ডার করেন।" action={<Link to="/shop?sort=popular" className="font-medium text-link hover:underline">সব দেখুন</Link>} />
+        <ProductGrid products={featured} loading={loading} />
+      </section>
+
+      {/* GIFT BOX */}
+      <section className="container-x mt-20">
+        <div className="grid overflow-hidden on-dark rounded-[var(--radius-xl)] bg-brand-900 text-white md:grid-cols-2">
+          <img src="/images/products/gift-box.webp" alt="সবুজ-সোনালি বক্সে সাজানো আজওয়া, মেডজুল ও সুক্কারি খেজুর" loading="lazy" width="800" height="800" className="aspect-[4/3] size-full object-cover md:aspect-auto" />
+          <div className="flex flex-col justify-center p-7 md:p-12">
+            <h2 className="text-2xl font-bold md:text-4xl">উপহারে দিন বারাকাহ</h2>
+            <p className="mt-3 max-w-md text-brand-100">আজওয়া, মেডজুল আর সুক্কারি — তিন সেরা খেজুর এক বক্সে। সাথে আপনার লেখা শুভেচ্ছা কার্ড, কোনো বাড়তি খরচ ছাড়া।</p>
+            <ul className="mt-5 space-y-2 text-brand-100">
+              <li className="flex gap-2"><PackageCheck className="mt-1 size-5 shrink-0 text-gold-300" aria-hidden />রমজান, ঈদ, বিয়ে ও অফিসের উপহারের জন্য</li>
+              <li className="flex gap-2"><PackageCheck className="mt-1 size-5 shrink-0 text-gold-300" aria-hidden />১০টির বেশি বক্সে কর্পোরেট মূল্য — কল করুন {settings.phone}</li>
+            </ul>
+            <div className="mt-7"><Button as={Link} to="/product/barakah-premium-gift-box" variant="gold" size="lg">গিফট বক্স অর্ডার করুন</Button></div>
+          </div>
+        </div>
+      </section>
+
+      {/* ORIGINS */}
+      <section className="container-x mt-20" aria-labelledby="origin-h">
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+          <img src="/images/orchard.webp" alt="সূর্যাস্তের আলোয় খেজুর বাগান, গাছে ঝুলছে পাকা খেজুরের কাঁদি" loading="lazy" width="1280" height="853" className="aspect-[4/3] w-full rounded-[var(--radius-xl)] object-cover" />
+          <div>
+            <h2 id="origin-h" className="text-2xl font-bold md:text-[2rem]">কোথা থেকে আসে আমাদের খেজুর</h2>
+            <p className="mt-2 text-ink-muted">প্রতিটি জাত আমরা তার নিজের দেশ থেকে আনি — মদিনার আজওয়া মদিনা থেকে, মাজাফাতি ইরানের বাম থেকে, দেশি খেজুর যশোরের কৃষকের কাছ থেকে।</p>
+            <ul className="mt-6 divide-y divide-line border-y border-line">
+              {originGroups.map(([code, names]) => (
+                <li key={code}><Link to={`/shop?origin=${code}`} className="group flex items-baseline justify-between gap-4 py-3.5 hover:bg-surface-2 md:px-2">
+                  <span className="shrink-0 font-semibold group-hover:text-brand-800 dark:group-hover:text-link">{ORIGINS[code]}</span>
+                  <span className="text-right text-sm text-ink-muted">{[...new Set(names)].join(', ')}</span>
+                </Link></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* PROMISES */}
+      <section className="container-x mt-20" aria-labelledby="promise-h">
+        <h2 id="promise-h" className="text-2xl font-bold md:text-[2rem]">বারাকাহ-র চারটি কথা</h2>
+        <ul className="mt-6 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            [ShieldCheck, 'হাতে বাছাই', 'প্যাকিংয়ের আগে প্রতিটি লট হাতে বাছাই করা হয় — নষ্ট, শুকিয়ে যাওয়া বা পোকা ধরা খেজুর বাদ।'],
+            [PackageCheck, 'ফুড-গ্রেড প্যাক, লট নম্বরসহ', 'সিল করা ফুড-গ্রেড প্যাকেটে লট নম্বর থাকে, তাই কোন চালানের খেজুর পেলেন জানতে পারবেন।'],
+            [Banknote, 'হাতে পেয়ে টাকা', 'ক্যাশ অন ডেলিভারি সারা দেশে। চাইলে বিকাশ বা নগদেও আগে পেমেন্ট করতে পারেন।'],
+            [RefreshCcw, 'নষ্ট পেলে বদলে দেবো', 'ডেলিভারির সময় খুলে দেখুন। সমস্যা পেলে ফেরত দিন বা ২৪ ঘণ্টার মধ্যে ছবি পাঠান।'],
+          ].map(([Icon, t, d]) => (
+            <li key={t} className="border-t-2 border-brand-500 pt-4">
+              <Icon className="size-6 text-brand-700 dark:text-link" aria-hidden />
+              <h3 className="mt-3 text-lg font-semibold">{t}</h3>
+              <p className="mt-1 text-[15px] text-ink-muted">{d}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* REVIEWS — real approved reviews only; hidden until the first one exists */}
+      {reviews.length > 0 && (
+        <section className="mt-20 bg-surface-2 py-16" aria-labelledby="review-h">
+          <div className="container-x">
+            <h2 id="review-h" className="text-2xl font-bold md:text-[2rem]">গ্রাহকরা যা বলছেন</h2>
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
+              {reviews.map((t) => (
+                <figure key={t.id} className="flex flex-col rounded-[var(--radius-lg)] bg-surface p-6">
+                  <div className="flex gap-0.5" role="img" aria-label={`${t.rating} তারকা`}>{Array.from({ length: t.rating }).map((_, i) => <Star key={i} className="size-4 fill-gold-500 text-gold-500" aria-hidden />)}</div>
+                  <blockquote className="mt-3 flex-1 text-[1.05rem] leading-relaxed">“{t.comment}”</blockquote>
+                  <figcaption className="mt-4 text-sm"><b>{t.name}</b>{t.product_name && <> <span className="text-ink-subtle">/</span> <Link to={`/product/${t.product_slug}`} className="text-ink-subtle hover:text-link hover:underline">{t.product_name}</Link></>}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* FAQ */}
+      <section className="container-x mt-20" aria-labelledby="faq-h"><div className="max-w-3xl">
+        <h2 id="faq-h" className="text-2xl font-bold md:text-[2rem]">সাধারণ প্রশ্ন</h2>
+        <div className="mt-6 divide-y divide-line border-y border-line">
+          {faqs.slice(0, 5).map((f) => (
+            <details key={f.q} className="group py-1">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[1.05rem] font-semibold [&::-webkit-details-marker]:hidden">
+                {f.q}<ChevronDown className="size-5 shrink-0 text-ink-subtle transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <p className="pb-4 text-ink-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+        <Link to="/faq" className="mt-4 inline-block font-medium text-link hover:underline">আরো প্রশ্ন ও উত্তর</Link>
+      </div></section>
+    </>
+  )
+}

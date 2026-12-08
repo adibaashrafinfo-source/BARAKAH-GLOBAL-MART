@@ -1,0 +1,310 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { LayoutDashboard, Package, Tags, ShoppingCart, Users, Boxes, Truck, ClipboardList, TicketPercent, MessageSquareText, BarChart3, Settings, UserCog, Menu, X, Store, LogOut, Moon, Sun, Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Inbox } from 'lucide-react'
+import api, { isDemo } from '../services/api'
+import { useApp } from '../context/AppContext'
+import { Badge, Button, Checkbox, EmptyState, Input, Logo, Modal, Select, Seo, Skeleton, Spinner, Textarea } from '../components/ui'
+import { taka } from '../services/format'
+import { ADMIN_ROLES } from '../services/shared'
+
+/* ---------------- Layout ---------------- */
+const NAV = [
+  ['Overview', [['/admin', 'Dashboard', LayoutDashboard, true], ['/admin/reports', 'Reports', BarChart3]]],
+  ['Sales', [['/admin/orders', 'Orders', ShoppingCart], ['/admin/customers', 'Customers', Users], ['/admin/coupons', 'Coupons', TicketPercent], ['/admin/reviews', 'Reviews', MessageSquareText]]],
+  ['Catalog', [['/admin/products', 'Products', Package], ['/admin/categories', 'Categories', Tags]]],
+  ['Inventory', [['/admin/inventory', 'Stock', Boxes], ['/admin/purchase-orders', 'Purchase Orders', ClipboardList], ['/admin/suppliers', 'Suppliers', Truck]]],
+  ['System', [['/admin/settings', 'Settings', Settings], ['/admin/users', 'Staff & Roles', UserCog]]],
+]
+
+export function AdminLayout() {
+  const { user, authReady, logout, theme, toggleTheme } = useApp()
+  const [open, setOpen] = useState(false)
+  const loc = useLocation()
+  const [counts, setCounts] = useState({})
+  useEffect(() => setOpen(false), [loc.pathname])
+  useEffect(() => {
+    if (!user || !ADMIN_ROLES.includes(user.role)) return
+    api.admin.dashboard().then((d) => setCounts({ '/admin/orders': d.kpis.pending, '/admin/inventory': d.kpis.low_stock + d.kpis.out_of_stock, '/admin/reviews': d.pendingReviews })).catch(() => {})
+  }, [user, loc.pathname])
+  if (!authReady) return <Spinner />
+  if (!user) return <Navigate to={`/login?next=${loc.pathname}`} replace />
+  if (!ADMIN_ROLES.includes(user.role)) return <Navigate to="/account" replace />
+
+  const sidebar = (
+    <nav aria-label="Admin" className="flex h-full flex-col">
+      <div className="flex h-16 items-center justify-between px-4">
+        <Link to="/admin" className="rounded-[var(--radius-sm)] bg-white px-2 py-1"><Logo className="h-9" /></Link>
+        <button className="flex size-10 items-center justify-center rounded-full text-brand-100 hover:bg-brand-900 lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><X className="size-5" /></button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-3 pb-4">
+        {NAV.map(([group, items]) => (
+          <div key={group} className="mt-4">
+            <p className="px-3 pb-1 text-xs font-medium text-brand-300">{group}</p>
+            {items.map(([to, label, Icon, end]) => (
+              <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex min-h-10 items-center gap-3 rounded-[var(--radius-md)] px-3 text-[15px] transition-colors ${isActive ? 'bg-brand-800 font-semibold text-white' : 'text-brand-100 hover:bg-brand-900 hover:text-white'}`}>
+                <Icon className="size-[18px]" aria-hidden />{label}
+                {counts[to] > 0 && <span className="ml-auto rounded-full bg-gold-500 px-1.5 text-xs font-bold text-date-900">{counts[to]}</span>}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-brand-900 p-3">
+        <Link to="/" className="flex min-h-10 items-center gap-3 rounded-[var(--radius-md)] px-3 text-[15px] text-brand-100 hover:bg-brand-900"><Store className="size-[18px]" aria-hidden />View store</Link>
+      </div>
+    </nav>
+  )
+  return (
+    <div className="min-h-screen bg-surface-2">
+      <Seo title="Admin" noindex />
+      <aside className="on-dark fixed inset-y-0 left-0 z-40 hidden w-64 bg-brand-950 lg:block">{sidebar}</aside>
+      {open && <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} /><aside className="on-dark animate-drawer-left absolute inset-y-0 left-0 w-72 bg-brand-950">{sidebar}</aside></div>}
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 md:px-6">
+          <button className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
+          {isDemo && <Badge color="gold" className="hidden sm:inline-flex">Demo mode — data saved in this browser only</Badge>}
+          <div className="ml-auto flex items-center gap-1">
+            <button onClick={toggleTheme} className="flex size-10 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Toggle theme">{theme === 'dark' ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}</button>
+            <Link to="/account/profile" title="Profile & password" className="ml-2 hidden rounded-[var(--radius-sm)] px-2 py-1 text-right hover:bg-surface-2 sm:block"><p className="text-sm font-semibold leading-tight">{user.name}</p><p className="text-xs text-ink-subtle"><span className="capitalize">{user.role}</span>, change password</p></Link>
+            <button onClick={logout} className="ml-2 flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-danger-50 hover:text-danger-600" aria-label="Log out"><LogOut className="size-[18px]" /></button>
+          </div>
+        </header>
+        <main className="p-4 md:p-6 lg:p-8"><Outlet /></main>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- Page pieces ---------------- */
+export function PageHead({ title, sub, actions }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div><h1 className="text-2xl font-bold">{title}</h1>{sub && <p className="mt-0.5 text-ink-muted">{sub}</p>}</div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  )
+}
+export const Card = ({ className = '', children, title, actions }) => (
+  <section className={`rounded-[var(--radius-lg)] border border-line bg-surface ${className}`}>
+    {title && <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3.5"><h2 className="font-semibold">{title}</h2>{actions}</div>}
+    {children}
+  </section>
+)
+
+export function StatCard({ label, value, hint, icon: Icon, tone = 'green', to }) {
+  const tones = { green: 'bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200', gold: 'bg-gold-100 text-gold-700 dark:bg-gold-700/20 dark:text-gold-300', red: 'bg-danger-50 text-danger-600 dark:bg-danger-600/20 dark:text-[#fda29b]', blue: 'bg-info-50 text-info-700 dark:bg-info-700/20 dark:text-[#84caff]' }
+  const body = (
+    <div className="flex items-start gap-4 p-5">
+      {Icon && <span className={`flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${tones[tone]}`}><Icon className="size-5" aria-hidden /></span>}
+      <div className="min-w-0"><p className="text-sm text-ink-muted">{label}</p><p className="mt-0.5 text-2xl font-bold tabular-nums">{value}</p>{hint && <p className="mt-0.5 text-xs text-ink-subtle">{hint}</p>}</div>
+    </div>
+  )
+  return <Card className={to ? 'transition-colors hover:border-line-strong' : ''}>{to ? <Link to={to} className="block">{body}</Link> : body}</Card>
+}
+
+/** Simple accessible bar chart: one series, brand colour, light grid, hover/focus tooltip. */
+export function BarChart({ data, valueKey = 'revenue', labelKey = 'date', height = 220, format = taka, label = 'Revenue by day' }) {
+  const [hover, setHover] = useState(null)
+  if (!data?.length) return <EmptyState icon={BarChart3} title="No data in this range" />
+  const max = Math.max(1, ...data.map((d) => d[valueKey]))
+  const nice = Math.pow(10, Math.floor(Math.log10(max)))
+  const top = Math.ceil(max / nice) * nice
+  const W = 800, H = height, L = 52, B = 26, T = 10
+  const bw = (W - L) / data.length
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * top)
+  const short = (v) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : Math.round(v))
+  const total = data.reduce((s, d) => s + d[valueKey], 0)
+  const every = Math.ceil(data.length / 8)
+  return (
+    <figure className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${label}. Total ${format(total)} over ${data.length} days. Peak ${format(max)}.`}>
+        {ticks.map((t) => { const y = T + (H - B - T) * (1 - t / top); return <g key={t}><line x1={L} x2={W} y1={y} y2={y} stroke="var(--line)" strokeDasharray={t ? '3 4' : undefined} /><text x={L - 8} y={y + 4} textAnchor="end" fontSize="11" fill="var(--ink-subtle)">{short(t)}</text></g> })}
+        {data.map((d, i) => {
+          const h = ((H - B - T) * d[valueKey]) / top
+          const x = L + i * bw + bw * 0.18
+          return (
+            <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0} aria-label={`${d[labelKey]}: ${format(d[valueKey])}`}>
+              <rect x={L + i * bw} y={T} width={bw} height={H - B - T} fill="transparent" />
+              <rect x={x} y={H - B - h} width={bw * 0.64} height={Math.max(h, d[valueKey] ? 2 : 0)} rx="3" fill={hover === i ? 'var(--color-brand-800)' : 'var(--color-brand-500)'} />
+              {i % every === 0 && <text x={L + i * bw + bw / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--ink-subtle)">{String(d[labelKey]).slice(5)}</text>}
+            </g>
+          )
+        })}
+      </svg>
+      {hover !== null && (
+        <div className="pointer-events-none absolute top-0 rounded-[var(--radius-sm)] bg-brand-950 px-2.5 py-1.5 text-xs text-white shadow-[var(--shadow-2)]" style={{ left: `clamp(0px, calc(${((L + hover * bw + bw / 2) / W) * 100}% - 60px), calc(100% - 120px))` }}>
+          <b>{format(data[hover][valueKey])}</b> / {data[hover][labelKey]}{data[hover].orders !== undefined && ` / ${data[hover].orders} orders`}
+        </div>
+      )}
+    </figure>
+  )
+}
+
+/** Horizontal bars for category / product shares */
+export function HBars({ rows, valueKey, labelKey, format = taka }) {
+  const max = Math.max(1, ...rows.map((r) => r[valueKey]))
+  return (
+    <ul className="space-y-3">
+      {rows.map((r) => (
+        <li key={r[labelKey]}>
+          <div className="flex justify-between gap-2 text-sm"><span className="truncate">{r[labelKey]}</span><b className="tabular-nums">{format(r[valueKey])}</b></div>
+          <div className="mt-1 h-2 rounded-full bg-surface-3"><div className="h-full rounded-full bg-brand-600" style={{ width: `${(r[valueKey] / max) * 100}%` }} /></div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* ---------------- Data table ---------------- */
+export function DataTable({ columns, rows, loading, empty = 'Nothing here yet', onRowClick, rowKey = 'id' }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] text-left text-sm">
+        <thead className="border-b border-line bg-surface-2 text-xs text-ink-muted">
+          <tr>{columns.map((c) => <th key={c.key} scope="col" className={`px-4 py-3 font-semibold ${c.align === 'right' ? 'text-right' : ''} ${c.className || ''}`}>{c.label}</th>)}</tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {loading ? Array.from({ length: 5 }).map((_, i) => <tr key={i}>{columns.map((c) => <td key={c.key} className="px-4 py-3.5"><Skeleton className="h-4" /></td>)}</tr>)
+            : rows.length === 0 ? <tr><td colSpan={columns.length}><EmptyState icon={Inbox} title={empty} /></td></tr>
+              : rows.map((r) => (
+                <tr key={r[rowKey]} className={onRowClick ? 'cursor-pointer hover:bg-surface-2' : ''} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+                  {columns.map((c) => <td key={c.key} className={`px-4 py-3 align-middle ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className || ''}`}>{c.render ? c.render(r) : r[c.key]}</td>)}
+                </tr>
+              ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function Pager({ page, total, limit, onPage }) {
+  const pages = Math.max(1, Math.ceil(total / limit))
+  if (pages <= 1) return null
+  return (
+    <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm">
+      <span className="text-ink-muted">{(page - 1) * limit + 1}–{Math.min(total, page * limit)} of {total}</span>
+      <div className="flex gap-1">
+        <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="size-4" /></Button>
+        <span className="flex items-center px-2">{page} / {pages}</span>
+        <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="size-4" /></Button>
+      </div>
+    </div>
+  )
+}
+
+export function SearchInput({ value, onChange, placeholder = 'Search…', className = '' }) {
+  return (
+    <div className={`relative ${className}`}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="field h-10 min-h-0 pl-9" />
+    </div>
+  )
+}
+
+export function useList(resource, initial = {}) {
+  const [params, setParams] = useState({ page: 1, limit: 20, ...initial })
+  const [data, setData] = useState({ items: [], total: 0 })
+  const [loading, setLoading] = useState(true)
+  const reload = useCallback(() => { setLoading(true); return api.admin.list(resource, params).then(setData).finally(() => setLoading(false)) }, [resource, params])
+  useEffect(() => { const t = setTimeout(reload, params.q ? 250 : 0); return () => clearTimeout(t) }, [reload, params.q])
+  const set = (k, v) => setParams((p) => ({ ...p, [k]: v, page: k === 'page' ? v : 1 }))
+  return { params, set, data, loading, reload }
+}
+
+export function downloadCsv(filename, rows) {
+  if (!rows.length) return
+  const keys = Object.keys(rows[0])
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const csv = '﻿' + [keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  a.download = filename; a.click(); URL.revokeObjectURL(a.href)
+}
+
+export const ActiveBadge = ({ on }) => <Badge color={Number(on) ? 'green' : 'gray'}>{Number(on) ? 'Active' : 'Inactive'}</Badge>
+
+/* ---------------- Generic CRUD page (categories, suppliers, coupons, staff) ----------------
+ * fields: [{ key, label, type: text|number|textarea|select|checkbox|date|password|image, options, required, full, hint }]
+ */
+export function CrudPage({ resource, title, sub, columns, fields, defaults = {}, searchable = true, canDelete = true }) {
+  const { toast } = useApp()
+  const { params, set, data, loading, reload } = useList(resource)
+  const [edit, setEdit] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [confirmDel, setConfirmDel] = useState(null)
+
+  const save = async (e) => {
+    e.preventDefault(); setBusy(true); setErr('')
+    try {
+      if (edit.id) await api.admin.update(resource, edit.id, edit); else await api.admin.create(resource, edit)
+      toast(edit.id ? 'Saved' : 'Created'); setEdit(null); reload()
+    } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
+  }
+  const remove = async () => {
+    try { await api.admin.remove(resource, confirmDel.id); toast('Deleted', 'info'); setConfirmDel(null); reload() } catch (ex) { toast(ex.message, 'error'); setConfirmDel(null) }
+  }
+  const up = (f) => (e) => setEdit((x) => ({ ...x, [f.key]: f.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value }))
+
+  return (
+    <div>
+      <PageHead title={title} sub={sub} actions={<Button onClick={() => { setErr(''); setEdit({ ...defaults }) }}><Plus className="size-4" />Add new</Button>} />
+      <Card>
+        {searchable && <div className="border-b border-line p-3"><SearchInput value={params.q || ''} onChange={(v) => set('q', v)} className="max-w-xs" /></div>}
+        <DataTable loading={loading} rows={data.items} columns={[...columns, {
+          key: '_a', label: '', align: 'right', render: (r) => (
+            <div className="flex justify-end gap-1">
+              <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setErr(''); setEdit({ ...r, password: '' }) }} aria-label="Edit"><Pencil className="size-4" /></Button>
+              {canDelete && <Button size="sm" variant="ghost" className="hover:text-danger-600" onClick={(e) => { e.stopPropagation(); setConfirmDel(r) }} aria-label="Delete"><Trash2 className="size-4" /></Button>}
+            </div>
+          ),
+        }]} />
+        <Pager page={params.page} limit={params.limit} total={data.total} onPage={(p) => set('page', p)} />
+      </Card>
+
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `Edit ${title.replace(/s$/, '').toLowerCase()}` : `New ${title.replace(/s$/, '').toLowerCase()}`} size="lg"
+        footer={<><Button variant="ghost" onClick={() => setEdit(null)}>Cancel</Button><Button type="submit" form="crud-form" loading={busy}>Save</Button></>}>
+        {edit && (
+          <form id="crud-form" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+            {err && <div className="sm:col-span-2"><p className="rounded-[var(--radius-md)] bg-danger-50 px-3 py-2 text-sm text-danger-600" role="alert">{err}</p></div>}
+            {fields.map((f) => {
+              const v = edit[f.key] ?? ''
+              const cls = f.full ? 'sm:col-span-2' : ''
+              if (f.type === 'textarea') return <Textarea key={f.key} label={f.label} value={v} onChange={up(f)} required={f.required} hint={f.hint} className={cls} />
+              if (f.type === 'select') return <Select key={f.key} label={f.label} value={v} onChange={up(f)} required={f.required} className={cls}>{!f.required && <option value="">—</option>}{Object.entries(f.options).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+              if (f.type === 'checkbox') return <Checkbox key={f.key} label={f.label} checked={Number(v) === 1} onChange={up(f)} className={cls} />
+              if (f.type === 'image') return <ImageField key={f.key} label={f.label} value={v} onChange={(url) => setEdit((x) => ({ ...x, [f.key]: url }))} className={cls} />
+              return <Input key={f.key} type={f.type || 'text'} label={f.label} value={v} onChange={up(f)} required={f.required && !(f.type === 'password' && edit.id)} hint={f.hint} className={cls} />
+            })}
+          </form>
+        )}
+      </Modal>
+
+      <Modal open={!!confirmDel} onClose={() => setConfirmDel(null)} title="Delete this item?" size="sm" footer={<><Button variant="ghost" onClick={() => setConfirmDel(null)}>Keep it</Button><Button variant="danger" onClick={remove}>Delete</Button></>}>
+        <p className="text-ink-muted">This can’t be undone.</p>
+      </Modal>
+    </div>
+  )
+}
+
+export function ImageField({ label, value, onChange, className = '' }) {
+  const { toast } = useApp()
+  const [busy, setBusy] = useState(false)
+  const pick = async (e) => {
+    const file = e.target.files?.[0]; if (!file) return
+    setBusy(true)
+    try { const r = await api.admin.upload(file); onChange(r.url) } catch (ex) { toast(ex.message, 'error') } finally { setBusy(false); e.target.value = '' }
+  }
+  return (
+    <div className={className}>
+      <p className="mb-1.5 text-sm font-medium">{label}</p>
+      <div className="flex items-center gap-3">
+        {value ? <img src={value} alt="" className="size-16 rounded-[var(--radius-md)] border border-line object-cover" /> : <span className="flex size-16 items-center justify-center rounded-[var(--radius-md)] border border-dashed border-line-strong text-xs text-ink-subtle">No image</span>}
+        <label className="inline-flex h-10 cursor-pointer items-center rounded-[var(--radius-md)] border border-line-strong px-3 text-sm font-medium hover:border-brand-700">
+          {busy ? 'Uploading…' : 'Upload'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={pick} />
+        </label>
+        {value && <button type="button" onClick={() => onChange('')} className="text-sm text-ink-muted underline">Remove</button>}
+      </div>
+    </div>
+  )
+}
