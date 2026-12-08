@@ -258,3 +258,23 @@
 @media print {
   [data-reveal], [data-reveal] > *, [data-reveal] img { opacity: 1 !important; transform: none !important; clip-path: none !important; }
 }
+
+/* ---------- Admin dashboard motion (page-load, plays once) ---------- */
+.dash-in { animation: dash-in .7s var(--ease-premium) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes dash-in { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+.dash-fade { animation: fade-in 1s ease .5s both; }
+.dash-orbit { animation: dash-orbit 1.8s var(--ease-premium) both; transform-origin: center; }
+@keyframes dash-orbit { from { opacity: 0; transform: scale(.85) rotate(-20deg); } }
+.spark-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: spark-draw 1.4s var(--ease-premium) .35s forwards; }
+@keyframes spark-draw { to { stroke-dashoffset: 0; } }
+.donut-draw { stroke-dasharray: 100; stroke-dashoffset: 100; animation: spark-draw 1.4s var(--ease-premium) .3s forwards; }
+.bar-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: bar-grow .9s var(--ease-premium) both; }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+.bar-x { transform-origin: left center; animation: bar-x 1.1s var(--ease-premium) .3s both; }
+@keyframes bar-x { from { transform: scaleX(0); } }
+
+/* ---------- Product page ---------- */
+.tab-in { animation: tab-in .45s var(--ease-premium) both; }
+@keyframes tab-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
+.cta-up { animation: cta-up .6s var(--ease-premium) .4s both; }
+@keyframes cta-up { from { transform: translate3d(0, 100%, 0); } }

@@ -4,78 +4,25 @@ import { Banknote, ShoppingCart, Users, AlertTriangle, Clock, TrendingUp, Plus, 
 import api from '../services/api'
 import { useApp } from '../context/AppContext'
 import { Alert, Badge, Button, Checkbox, Input, Modal, Select, Spinner, Textarea } from '../components/ui'
-import { PageHead, Card, StatCard, BarChart, HBars, DataTable, Pager, SearchInput, useList, ActiveBadge, downloadCsv } from './kit'
+import { PageHead, Card, StatCard, BarChart, HBars, DataTable, Pager, SearchInput, useList, ActiveBadge, downloadCsv, RowActions, DeleteDialog } from './kit'
+import { OrderQuickView, ProductQuickView, CustomerQuickView } from './QuickViews'
 import { STATUS_COLOR } from '../pages/Account'
 import { taka, fmtDate } from '../services/format'
 import { ORDER_STATUSES, PAYMENT_METHODS, ORIGINS, GRADES, TEXTURES, SIZES } from '../data/seed'
 
 export const StockBadge = ({ status, stock }) => status === 'out' || stock <= 0 ? <Badge color="red">Out of stock</Badge> : status === 'low' ? <Badge color="amber">Low: {stock}</Badge> : <Badge color="green">{stock} in stock</Badge>
 
-/* ================= Dashboard ================= */
-export function Dashboard() {
-  const [d, setD] = useState(null)
-  const nav = useNavigate()
-  useEffect(() => { api.admin.dashboard().then(setD) }, [])
-  if (!d) return <Spinner />
-  const k = d.kpis
-  return (
-    <div>
-      <PageHead title="Dashboard" sub="Last 30 days at a glance" actions={<Button as={Link} to="/admin/products/new"><Plus className="size-4" />Add product</Button>} />
-      {(k.low_stock + k.out_of_stock > 0) && (
-        <Alert type="warning" className="mb-5 flex flex-wrap items-center gap-2"><AlertTriangle className="size-4" aria-hidden /><b>{k.out_of_stock} out of stock, {k.low_stock} low stock.</b> Reorder before you lose sales. <Link to="/admin/inventory?status=low" className="ml-auto font-semibold underline">Review stock</Link></Alert>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Revenue (30 days)" value={taka(k.revenue)} hint={`Today ${taka(k.today_revenue)}`} icon={Banknote} />
-        <StatCard label="Orders (30 days)" value={k.orders} hint={`Avg. order ${taka(k.aov)}`} icon={ShoppingCart} tone="blue" />
-        <StatCard label="Pending orders" value={k.pending} hint="Need a confirmation call" icon={Clock} tone="gold" to="/admin/orders?status=pending" />
-        <StatCard label="Customers" value={k.customers} hint={`Gross profit ${taka(k.gross_profit)}`} icon={Users} tone="green" to="/admin/customers" />
-      </div>
-      <div className="mt-5 grid items-start gap-5 xl:grid-cols-3">
-        <Card title="Sales, last 30 days" className="xl:col-span-2"><div className="p-4"><BarChart data={d.byDay} height={300} /></div></Card>
-        <Card title="Orders by status">
-          <ul className="divide-y divide-line">
-            {Object.entries(ORDER_STATUSES).map(([s, l]) => (
-              <li key={s}><Link to={`/admin/orders?status=${s}`} className="flex items-center justify-between px-5 py-2.5 hover:bg-surface-2"><Badge color={STATUS_COLOR[s]}>{l}</Badge><b className="tabular-nums">{d.statusCounts[s] || 0}</b></Link></li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-      <div className="mt-5 grid items-start gap-5 xl:grid-cols-3">
-        <Card title="Recent orders" className="xl:col-span-2" actions={<Link to="/admin/orders" className="text-sm font-medium text-link hover:underline">All orders</Link>}>
-          <DataTable rows={d.recentOrders} onRowClick={(o) => nav(`/admin/orders/${o.id}`)} columns={[
-            { key: 'order_number', label: 'Order', render: (o) => <b>{o.order_number}</b> },
-            { key: 'customer_name', label: 'Customer' },
-            { key: 'created_at', label: 'Date', render: (o) => fmtDate(o.created_at) },
-            { key: 'status', label: 'Status', render: (o) => <Badge color={STATUS_COLOR[o.status]}>{ORDER_STATUSES[o.status]}</Badge> },
-            { key: 'total', label: 'Total', align: 'right', render: (o) => taka(o.total) },
-          ]} />
-        </Card>
-        <div className="space-y-5">
-          <Card title="Low stock alerts" actions={<Link to="/admin/purchase-orders/new" className="text-sm font-medium text-link hover:underline">Create PO</Link>}>
-            {d.lowStock.length === 0 ? <p className="p-5 text-sm text-ink-muted">All variants are above their reorder level.</p> : (
-              <ul className="divide-y divide-line">
-                {d.lowStock.map((i) => (
-                  <li key={i.variant_id} className="flex items-center gap-3 px-5 py-2.5">
-                    <img src={i.image} alt="" className="size-9 rounded-[var(--radius-sm)] object-cover" />
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{i.product_name}</p><p className="text-xs text-ink-subtle">{i.label} / reorder at {i.reorder_level}</p></div>
-                    <StockBadge status={i.status} stock={i.stock} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card title="Top products"><div className="p-5"><HBars rows={d.topProducts} valueKey="revenue" labelKey="name" /></div></Card>
-        </div>
-      </div>
-    </div>
-  )
-}
+/* Dashboard lives in ./Dashboard.jsx */
+export { Dashboard } from './Dashboard'
 
 /* ================= Products ================= */
 export function Products() {
-  const { categories } = useApp()
+  const { categories, user, toast } = useApp()
   const nav = useNavigate()
-  const { params, set, data, loading } = useList('products')
+  const { params, set, data, loading, reload } = useList('products')
+  const [view, setView] = useState(null)
+  const [del, setDel] = useState(null)
+  const canDelete = ['admin', 'manager'].includes(user?.role)
   return (
     <div>
       <PageHead title="Products" sub={`${data.total} products`} actions={<Button as={Link} to="/admin/products/new"><Plus className="size-4" />Add product</Button>} />
@@ -94,9 +41,16 @@ export function Products() {
           { key: 'stock', label: 'Stock', render: (p) => { const s = p.variants.reduce((a, v) => a + Number(v.stock), 0); const low = p.variants.some((v) => v.stock <= v.reorder_level); return <span className={low ? 'font-semibold text-warning-700' : ''}>{s}{low && ' ⚠'}</span> } },
           { key: 'price', label: 'Price', align: 'right', render: (p) => { const ps = p.variants.map((v) => Number(v.price)); return Math.min(...ps) === Math.max(...ps) ? taka(ps[0]) : `${taka(Math.min(...ps))} – ${taka(Math.max(...ps))}` } },
           { key: 'is_active', label: 'Status', render: (p) => <ActiveBadge on={p.is_active} /> },
+          { key: 'actions', label: <span className="sr-only">Actions</span>, className: 'w-px', render: (p) => <RowActions name={p.name} onView={() => setView(p)} openTo={`/admin/products/${p.id}`} onDelete={canDelete ? () => setDel(p) : undefined} /> },
         ]} />
         <Pager page={params.page} limit={params.limit} total={data.total} onPage={(p) => set('page', p)} />
       </Card>
+      <ProductQuickView product={view} onClose={() => setView(null)} />
+      <DeleteDialog open={!!del} title="Delete product?" onClose={() => setDel(null)}
+        onConfirm={async () => { await api.admin.remove('products', del.id); toast(`${del.name} deleted`); reload() }}
+        fallback={del && { label: 'Make inactive instead', run: async () => { await api.admin.update('products', del.id, { ...del, is_active: 0 }); toast(`${del.name} hidden from the store`); reload() } }}>
+        <b className="text-ink">{del?.name}</b> and all its weights, stock and history will be removed permanently. Products that already have orders can't be deleted; you can make them inactive instead.
+      </DeleteDialog>
     </div>
   )
 }
@@ -233,8 +187,11 @@ export function ProductForm() {
 /* ================= Orders ================= */
 export function Orders() {
   const nav = useNavigate()
+  const { user, toast } = useApp()
   const initialStatus = new URLSearchParams(window.location.search).get('status') || ''
-  const { params, set, data, loading } = useList('orders', { status: initialStatus })
+  const { params, set, data, loading, reload } = useList('orders', { status: initialStatus })
+  const [view, setView] = useState(null)
+  const [del, setDel] = useState(null)
   const exportCsv = async () => {
     const all = await api.admin.list('orders', { ...params, page: 1, limit: 10000 })
     downloadCsv('orders.csv', all.items.map((o) => ({ order: o.order_number, date: o.created_at, customer: o.customer_name, phone: o.phone, zone: o.shipping_zone, address: o.address_line, items: o.items.map((i) => `${i.product_name} ${i.variant_label} x${i.qty}`).join('; '), subtotal: o.subtotal, discount: o.discount, shipping: o.shipping_fee, total: o.total, payment: o.payment_method, payment_status: o.payment_status, status: o.status })))
@@ -260,9 +217,18 @@ export function Orders() {
           { key: 'payment', label: 'Payment', render: (o) => <div><span className="block">{PAYMENT_METHODS[o.payment_method]}</span><Badge color={o.payment_status === 'paid' ? 'green' : 'gray'}>{o.payment_status}</Badge></div> },
           { key: 'status', label: 'Status', render: (o) => <Badge color={STATUS_COLOR[o.status]}>{ORDER_STATUSES[o.status]}</Badge> },
           { key: 'total', label: 'Total', align: 'right', render: (o) => <b>{taka(o.total)}</b> },
+          { key: 'actions', label: <span className="sr-only">Actions</span>, className: 'w-px', render: (o) => <RowActions name={o.order_number} onView={() => setView(o)} openTo={`/admin/orders/${o.id}`} onDelete={user?.role === 'admin' ? () => setDel(o) : undefined} /> },
         ]} />
         <Pager page={params.page} limit={params.limit} total={data.total} onPage={(p) => set('page', p)} />
       </Card>
+      <OrderQuickView order={view} onClose={() => setView(null)} />
+      <DeleteDialog open={!!del} title={`Delete order ${del?.order_number || ''}?`} onClose={() => setDel(null)}
+        onConfirm={async () => { await api.admin.remove('orders', del.id); toast(`Order ${del.order_number} deleted`); reload() }}>
+        This removes the order, its items and its history permanently, and it will no longer count in reports.
+        {del && !del.stock_restored && ['pending', 'confirmed', 'processing'].includes(del.status) && <> It hasn't shipped, so the {del.items.reduce((s, i) => s + i.qty, 0)} item(s) in it go back into stock.</>}
+        {del && ['shipped', 'delivered'].includes(del.status) && <> It has already shipped, so stock is not changed.</>}
+        <span className="mt-2 block">To keep a record, change the status to <b className="text-ink">Cancelled</b> instead.</span>
+      </DeleteDialog>
     </div>
   )
 }
@@ -338,7 +304,10 @@ export function OrderDetail() {
 /* ================= Customers ================= */
 export function Customers() {
   const nav = useNavigate()
-  const { params, set, data, loading } = useList('customers')
+  const { user, toast } = useApp()
+  const { params, set, data, loading, reload } = useList('customers')
+  const [view, setView] = useState(null)
+  const [del, setDel] = useState(null)
   return (
     <div>
       <PageHead title="Customers" sub={`${data.total} customers (registered and guest checkout)`} actions={<Button variant="secondary" onClick={() => downloadCsv('customers.csv', data.items.map((c) => ({ name: c.name, phone: c.phone, email: c.email, orders: c.order_count, spent: c.total_spent, registered: c.registered ? 'yes' : 'guest' })))}><Download className="size-4" />Export CSV</Button>} />
@@ -351,9 +320,15 @@ export function Customers() {
           { key: 'order_count', label: 'Orders', align: 'right' },
           { key: 'total_spent', label: 'Spent', align: 'right', render: (c) => taka(c.total_spent) },
           { key: 'last_order_at', label: 'Last order', render: (c) => fmtDate(c.last_order_at) },
+          { key: 'actions', label: <span className="sr-only">Actions</span>, className: 'w-px', render: (c) => <RowActions name={c.name} onView={() => setView(c)} openTo={`/admin/customers/${c.id}`} onDelete={user?.role === 'admin' ? () => setDel(c) : undefined} /> },
         ]} />
         <Pager page={params.page} limit={params.limit} total={data.total} onPage={(p) => set('page', p)} />
       </Card>
+      <CustomerQuickView customer={view} onClose={() => setView(null)} />
+      <DeleteDialog open={!!del} title="Delete customer?" onClose={() => setDel(null)}
+        onConfirm={async () => { await api.admin.remove('customers', del.id); toast(`${del.name} deleted`); reload() }}>
+        <b className="text-ink">{del?.name}</b>'s account, saved addresses and wishlist will be removed. {del?.order_count > 0 ? `Their ${del.order_count} order(s) stay in Orders for your records, without the account link.` : 'They have no orders.'}
+      </DeleteDialog>
     </div>
   )
 }

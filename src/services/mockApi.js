@@ -369,6 +369,19 @@ function adminRemove(resource, id) {
   if (resource === 'categories' && db.products.some((p) => p.category_id === id)) throw new ApiError('এই ক্যাটাগরিতে পণ্য আছে — আগে পণ্যগুলো সরান', 409)
   if (resource === 'suppliers' && db.purchase_orders.some((p) => p.supplier_id === id)) throw new ApiError('এই সাপ্লায়ারের PO আছে — ডিলিট না করে Inactive করুন', 409)
   if (resource === 'products' && db.orders.some((o) => o.items.some((i) => i.product_id === id))) throw new ApiError('এই পণ্যের অর্ডার আছে — ডিলিট না করে Inactive করুন', 409)
+  if (resource === 'orders') {
+    const o = db.orders.find((x) => x.id === id)
+    if (!o) throw new ApiError('অর্ডার পাওয়া যায়নি', 404)
+    if (!o.stock_restored && ['pending', 'confirmed', 'processing'].includes(o.status)) o.items.forEach((i) => { if (findVariant(i.variant_id)) move(i.variant_id, 'return', i.qty, o.order_number, 'Order deleted', currentUser()) })
+    if (o.coupon_code && o.status !== 'cancelled') { const c = db.coupons.find((c) => c.code === o.coupon_code); if (c) c.used_count = Math.max(0, (c.used_count || 0) - 1) }
+  }
+  if (resource === 'customers') {
+    if (!db.users.some((u) => u.id === id && u.role === 'customer')) throw new ApiError('কাস্টমার পাওয়া যায়নি', 404)
+    db.orders.forEach((o) => { if (o.user_id === id) o.user_id = null })
+    db.addresses = (db.addresses || []).filter((a) => a.user_id !== id)
+    db.reviews.forEach((r) => { if (r.user_id === id) r.user_id = null })
+    if (db.wishlists) delete db.wishlists[id]
+  }
   const t = TABLES[resource]
   db[t] = db[t].filter((r) => r.id !== id)
   save()
@@ -495,7 +508,7 @@ export const mockApi = {
     get: (resource, id) => call(() => { requireAdmin(); return adminGet(resource, id) }),
     create: (resource, data) => call(() => adminSave(resource, null, data, requireAdmin())),
     update: (resource, id, data) => call(() => adminSave(resource, id, data, requireAdmin())),
-    remove: (resource, id) => call(() => { const u = requireAdmin(); if (resource === 'users' && Number(id) === u.id) throw new ApiError('নিজের অ্যাকাউন্ট ডিলিট করা যাবে না', 422); return adminRemove(resource, id) }),
+    remove: (resource, id) => call(() => { const u = requireAdmin(); if (resource === 'users' && Number(id) === u.id) throw new ApiError('নিজের অ্যাকাউন্ট ডিলিট করা যাবে না', 422); if (['orders', 'customers'].includes(resource) && u.role !== 'admin') throw new ApiError('শুধু অ্যাডমিন ডিলিট করতে পারেন', 403); if (resource === 'products' && u.role === 'staff') throw new ApiError('অনুমতি নেই', 403); return adminRemove(resource, id) }),
     updateOrderStatus: (id, { status, note }) => call(() => setOrderStatus(id, status, note, requireAdmin())),
     updateOrderPayment: (id, data) => call(() => { requireAdmin(); const o = db.orders.find((o) => o.id === Number(id)); Object.assign(o, { payment_status: data.payment_status, transaction_id: data.transaction_id ?? o.transaction_id, updated_at: nowIso() }); save(); return clone(o) }),
     inventory: (params = {}) => call(() => {

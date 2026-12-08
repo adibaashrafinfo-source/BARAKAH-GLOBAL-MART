@@ -17,12 +17,17 @@ Screens use **semantic** utilities (`bg-surface`, `text-ink`, `border-line`, `bg
 |---|---|---|
 | Hero parallax | Home hero | Image drifts at 0.3× scroll speed (scale 1.06 hides edges); copy moves 0.12× and fades to 40% by the hero's end. rAF-throttled, passive listener |
 | Reveal (`data-reveal`) | Section heads, text blocks, FAQ | Opacity 0→1, rise 18px, fires when the element's top crosses 88% of the viewport. Plays once |
-| Stagger (`data-reveal="stagger"`) | Product grids, categories, trust strip, origins, promises, reviews | Children rise 22px, 70ms apart (capped at 8 steps). The texture panel restaggers when the user changes texture |
-| Image unveil (`data-reveal="image"`) | Gift banner, orchard photo | Frame opens from a 7% inset to full while the photo settles from scale 1.1 to 1 |
+| Stagger (`data-reveal="stagger"`) | Product grids, categories, trust strip, origins, promises, reviews, product page thumbnails and buy box | Children rise 22px, 70ms apart (capped at 8 steps). The texture panel restaggers when the user changes texture |
+| Image unveil (`data-reveal="image"`) | Gift banner, orchard photo, product page main photo | Frame opens from a 7% inset to full while the photo settles from scale 1.1 to 1 |
 | Spectrum draw (`data-reveal="bar"`) | Texture spectrum bar | Draws left to right over 1.4s |
 | Header elevation | Sticky header | `shadow-2` after 8px of scroll |
+| Product page | Tabs, related products, mobile buy bar | Tab panels fade up 8px when switched (`tab-in`); the mobile buy bar slides up once on load (`cta-up`) |
 
-Hidden states apply only under `html.motion-ok`, set in `index.html` when IntersectionObserver exists and the user has **not** asked for reduced motion. Reduced-motion users, print and old browsers see everything, static. After each entrance (2.2s) the styles step aside with `revert-layer`, so hover effects work normally. Admin and account screens have no scroll motion, to keep them fast.
+Hidden states apply only under `html.motion-ok`, set in `index.html` when IntersectionObserver exists and the user has **not** asked for reduced motion. Reduced-motion users, print and old browsers see everything, static. After each entrance (2.2s) the styles step aside with `revert-layer`, so hover effects work normally. Account screens have no scroll motion, to keep them fast.
+
+**Admin dashboard motion** plays once on load and never on scroll: cards rise in sequence (`dash-in`, 60ms apart via `--i`), numbers count up (easeOutQuart, 0.9s), sparklines draw, the status donut sweeps open, and chart bars grow from the baseline (`bar-grow`, 18ms apart). The banner's gold rings drift slowly (`dash-orbit`, 40s). All of it is off under reduced motion, where numbers show their final value at once.
+
+**Admin sidebar** collapses to a 76px icon rail with the toggle beside the page title (`aria-expanded`, `aria-controls`). The choice is saved in `localStorage` (`bgm_admin_sidebar`). In the rail, each icon shows its name in a tooltip on hover and keyboard focus, and count badges become dots. On phones the sidebar is always the full drawer.
 
 ---
 

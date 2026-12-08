@@ -28,8 +28,21 @@ Catalog filters and search (Bangla), 404s, coupon validation, guest order with c
 | 6 | Low | No way to find "change password" from the admin panel (the seeded admin password is public in the repo) | Admin header name now links to Profile & password |
 | 7 | Low | No sitemap | Dynamic `/sitemap.xml` from MySQL on cPanel; static copy for the Vercel preview |
 | 8 | Low | "Ships today if ordered before 2 pm" claim on product pages had no basis | Removed; shows plain stock status |
+| 9 | Medium | (Found while adding order delete) a first draft returned stock for **every** deleted order, including delivered ones, which would have inflated stock | Stock goes back only for orders that never left the warehouse (pending, confirmed, processing) and weren't already restocked |
 
 Fixed earlier in the build: a stock-movement bug in demo mode (opening stock read after it was deleted), an invalid `<dl>` structure, the mobile menu sliding in from the wrong side, and a non-hook named `useAddress`.
+
+## Admin delete rules
+
+Added in December 2026 with the eye (quick view) and delete buttons on Orders, Products and Customers. The same rules run in the PHP API and in demo mode.
+
+| Delete | Who | What happens | Verified |
+|---|---|---|---|
+| Order | Admin only | Order, items and status history removed. Stock returns only if the order hadn't shipped. A coupon's use count goes down by one | MariaDB: pending 4→5, shipped 80→80, delivered 18→18, coupon 3→2, manager 403, missing 404 |
+| Customer | Admin only | Account, addresses and wishlist removed. **Orders are kept** (unlinked) so sales reports stay correct; their reviews stay without a name link | MariaDB: 3 orders kept; staff/admin accounts can't be deleted through this route (404) |
+| Product | Manager and admin | Removed with its weights and history. Products with orders are blocked (409); the dialog offers **Make inactive instead** | Browser and MariaDB |
+
+Staff see the eye button but no delete buttons. Cancelling an order is still the better choice when you want to keep a record.
 
 ## Security review
 

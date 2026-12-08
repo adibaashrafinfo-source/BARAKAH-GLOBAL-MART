@@ -83,9 +83,35 @@ function admin_routes(string $m, array $s): void {
             update('orders', $id, $row);
             json(load_order($id));
         }
+        // Delete an order (admin only). If the dates never left the warehouse (pending/confirmed/processing), their stock goes back first.
+        // Shipped or delivered packs are with the customer, so deleting the record must not add them back to stock.
+        if ($m === 'DELETE' && $id) {
+            $u = require_admin('admin');
+            db()->beginTransaction();
+            try {
+                $o = one('SELECT * FROM orders WHERE id = ? FOR UPDATE', [$id]);
+                if (!$o) throw new ApiError('অর্ডার পাওয়া যায়নি', 404);
+                $restock = !(int) $o['stock_restored'] && in_array($o['status'], ['pending', 'confirmed', 'processing'], true);
+                if ($restock) foreach (all('SELECT variant_id, qty FROM order_items WHERE order_id = ?', [$id]) as $i) {
+                    if ($i['variant_id'] && one('SELECT 1 FROM product_variants WHERE id = ?', [$i['variant_id']])) stock_move((int) $i['variant_id'], 'return', (int) $i['qty'], $o['order_number'], 'Order deleted', $u);
+                }
+                if ($o['coupon_code'] && $o['status'] !== 'cancelled') q('UPDATE coupons SET used_count = GREATEST(used_count - 1, 0) WHERE code = ?', [$o['coupon_code']]);
+                q('DELETE FROM orders WHERE id = ?', [$id]);   // items + history cascade
+                db()->commit();
+            } catch (Throwable $e) { db()->rollBack(); throw $e; }
+            json(['ok' => true, 'restocked' => $restock]);
+        }
     }
 
     /* ---------- customers ---------- */
+    // Delete a customer account (admin only). Orders stay for accounting, unlinked from the account.
+    if ($res === 'customers' && $m === 'DELETE' && $id) {
+        require_admin('admin');
+        if (!one("SELECT 1 FROM users WHERE id = ? AND role = 'customer'", [$id])) throw new ApiError('কাস্টমার পাওয়া যায়নি', 404);
+        q('UPDATE reviews SET user_id = NULL WHERE user_id = ?', [$id]);
+        q('DELETE FROM users WHERE id = ?', [$id]);   // addresses + wishlist cascade, orders.user_id -> NULL
+        json(['ok' => true]);
+    }
     if ($res === 'customers' && $m === 'GET') {
         require_admin();
         $agg = "SELECT u.id, u.name, u.email, u.phone, u.status, u.created_at, (u.password_hash IS NOT NULL) AS registered,

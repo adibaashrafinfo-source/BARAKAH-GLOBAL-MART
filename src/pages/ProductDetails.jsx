@@ -15,18 +15,18 @@ function Gallery({ images, name }) {
   return (
     <div className="lg:sticky lg:top-40">
       {/* mobile: swipe */}
-      <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory overflow-x-auto md:hidden" onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+      <div data-reveal className="scrollbar-none -mx-4 flex snap-x snap-mandatory overflow-x-auto md:hidden" onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {images.map((src, k) => <img key={k} src={src} alt={k === 0 ? name : `${name} — ছবি ${k + 1}`} className="aspect-square w-full shrink-0 snap-center object-cover" width="800" height="800" loading={k ? 'lazy' : 'eager'} />)}
       </div>
       <div className="mt-3 flex justify-center gap-1.5 md:hidden" aria-hidden>{images.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? 'w-5 bg-brand-800' : 'w-1.5 bg-line-strong'}`} />)}</div>
       {/* desktop: hover zoom */}
       <div className="hidden md:block">
-        <div className="relative aspect-square cursor-zoom-in overflow-hidden rounded-[var(--radius-xl)] bg-surface-2"
+        <div data-reveal="image" className="relative aspect-square cursor-zoom-in overflow-hidden rounded-[var(--radius-xl)] bg-surface-2"
           onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }) }}
           onMouseLeave={() => setZoom(null)}>
           <img src={images[i]} alt={name} width="800" height="800" className="size-full object-cover transition-transform duration-200" style={zoom ? { transform: 'scale(1.9)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
         </div>
-        <div className="mt-3 grid grid-cols-5 gap-3" role="tablist" aria-label="পণ্যের ছবি">
+        <div data-reveal="stagger" className="mt-3 grid grid-cols-5 gap-3" role="tablist" aria-label="পণ্যের ছবি">
           {images.map((src, k) => (
             <button key={k} role="tab" aria-selected={k === i} aria-label={`ছবি ${k + 1}`} onClick={() => setI(k)} className={`aspect-square overflow-hidden rounded-[var(--radius-md)] border-2 bg-surface-2 transition ${k === i ? 'border-brand-700' : 'border-transparent opacity-75 hover:opacity-100'}`}>
               <img src={src} alt="" className="size-full object-cover" loading="lazy" />
@@ -133,7 +133,7 @@ export default function ProductDetails() {
         <div className="mt-5 grid gap-8 md:grid-cols-2 lg:gap-14">
           <Gallery images={p.images} name={p.name} />
 
-          <div>
+          <div data-reveal="stagger">
             <div className="flex flex-wrap gap-2">
               {badge && <Badge color={badge[1]}>{badge[0]}</Badge>}
               <Badge color="green">{GRADES[p.grade]}</Badge>
@@ -203,22 +203,22 @@ export default function ProductDetails() {
         </div>
 
         {/* tabs */}
-        <section id="reviews" className="mt-14 scroll-mt-40">
+        <section id="reviews" data-reveal className="mt-14 scroll-mt-40">
           <div role="tablist" aria-label="পণ্যের তথ্য" className="scrollbar-none flex gap-6 overflow-x-auto border-b border-line">
             {[['desc', 'বিবরণ'], ['benefits', 'উপকারিতা ও সংরক্ষণ'], ['reviews', `রিভিউ (${data.reviews.length})`]].map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} aria-controls={`tab-${k}`} onClick={() => setTab(k)} className={`-mb-px min-h-12 shrink-0 border-b-2 text-[1.05rem] font-semibold transition-colors ${tab === k ? 'border-brand-700 text-ink' : 'border-transparent text-ink-subtle hover:text-ink'}`}>{l}</button>
             ))}
           </div>
           <div className="py-6">
-            {tab === 'desc' && <div id="tab-desc" role="tabpanel" className="prose-bn max-w-3xl text-[1.05rem] leading-[1.85]"><p>{p.description}</p></div>}
+            {tab === 'desc' && <div id="tab-desc" role="tabpanel" className="tab-in prose-bn max-w-3xl text-[1.05rem] leading-[1.85]"><p>{p.description}</p></div>}
             {tab === 'benefits' && (
-              <div id="tab-benefits" role="tabpanel" className="grid max-w-4xl gap-8 md:grid-cols-2">
+              <div id="tab-benefits" role="tabpanel" className="tab-in grid max-w-4xl gap-8 md:grid-cols-2">
                 <div><h3 className="mb-2 font-semibold">উপকারিতা</h3><ul className="space-y-2">{(p.benefits || []).map((b) => <li key={b} className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-brand-600" aria-hidden />{b}</li>)}</ul><p className="mt-3 text-sm text-ink-subtle">এই তথ্য সাধারণ জ্ঞানের জন্য, চিকিৎসা পরামর্শ নয়।</p></div>
                 <div><h3 className="mb-2 font-semibold">কিভাবে সংরক্ষণ করবেন</h3><p className="text-ink-muted">{p.storage}</p></div>
               </div>
             )}
             {tab === 'reviews' && (
-              <div id="tab-reviews" role="tabpanel" className="grid gap-8 lg:grid-cols-[1fr_380px]">
+              <div id="tab-reviews" role="tabpanel" className="tab-in grid gap-8 lg:grid-cols-[1fr_380px]">
                 <div>
                   {data.reviews.length === 0 ? <p className="text-ink-muted">এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই লিখুন।</p> : (
                     <ul className="divide-y divide-line">
@@ -240,7 +240,7 @@ export default function ProductDetails() {
 
         {data.related.length > 0 && (
           <section className="mt-10" aria-labelledby="rel-h">
-            <h2 id="rel-h" className="mb-6 text-2xl font-bold">এগুলোও পছন্দ হতে পারে</h2>
+            <h2 data-reveal id="rel-h" className="mb-6 text-2xl font-bold">এগুলোও পছন্দ হতে পারে</h2>
             <ProductGrid products={data.related} />
           </section>
         )}
@@ -248,7 +248,7 @@ export default function ProductDetails() {
       </div>
 
       {/* sticky mobile CTA */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:hidden">
+      <div className="cta-up no-print fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="min-w-0 flex-1"><p className="truncate text-xs text-ink-subtle">{p.name} / {variant.label}</p><p className="font-bold">{taka(variant.price * qty)}</p></div>
         <Button onClick={add} disabled={stock <= 0} className="px-4">কার্টে যোগ</Button>
         <Button onClick={buyNow} disabled={stock <= 0} variant="gold" className="px-4">কিনুন</Button>

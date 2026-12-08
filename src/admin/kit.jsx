@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Package, Tags, ShoppingCart, Users, Boxes, Truck, ClipboardList, TicketPercent, MessageSquareText, BarChart3, Settings, UserCog, Menu, X, Store, LogOut, Moon, Sun, Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Inbox } from 'lucide-react'
+import { LayoutDashboard, Package, Tags, ShoppingCart, Users, Boxes, Truck, ClipboardList, TicketPercent, MessageSquareText, BarChart3, Settings, UserCog, Menu, X, Store, LogOut, Moon, Sun, Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Inbox, Eye, AlertTriangle, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import api, { isDemo } from '../services/api'
 import { useApp } from '../context/AppContext'
-import { Badge, Button, Checkbox, EmptyState, Input, Logo, Modal, Select, Seo, Skeleton, Spinner, Textarea } from '../components/ui'
+import { Alert, Badge, Button, Checkbox, EmptyState, Input, Logo, Modal, Select, Seo, Skeleton, Spinner, Textarea } from '../components/ui'
 import { taka } from '../services/format'
 import { ADMIN_ROLES } from '../services/shared'
 
@@ -19,6 +19,9 @@ const NAV = [
 export function AdminLayout() {
   const { user, authReady, logout, theme, toggleTheme } = useApp()
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('bgm_admin_sidebar') === 'collapsed' } catch { return false } })
+  const toggleCollapsed = () => { setTip(null); setCollapsed((c) => { try { localStorage.setItem('bgm_admin_sidebar', c ? 'open' : 'collapsed') } catch { /* private mode */ } return !c }) }
+  const [tip, setTip] = useState(null)
   const loc = useLocation()
   const [counts, setCounts] = useState({})
   useEffect(() => setOpen(false), [loc.pathname])
@@ -30,38 +33,46 @@ export function AdminLayout() {
   if (!user) return <Navigate to={`/login?next=${loc.pathname}`} replace />
   if (!ADMIN_ROLES.includes(user.role)) return <Navigate to="/account" replace />
 
-  const sidebar = (
+  const sidebar = (compact) => (
     <nav aria-label="Admin" className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between px-4">
-        <Link to="/admin" className="rounded-[var(--radius-sm)] bg-white px-2 py-1"><Logo className="h-9" /></Link>
+      <div className={`flex h-16 items-center ${compact ? 'justify-center px-2' : 'justify-between px-4'}`}>
+        <Link to="/admin" className="rounded-[var(--radius-sm)] bg-white px-2 py-1" aria-label="Dashboard">{compact ? <img src="/logo-mark.webp" alt="" className="size-8 object-contain" /> : <Logo className="h-9" />}</Link>
         <button className="flex size-10 items-center justify-center rounded-full text-brand-100 hover:bg-brand-900 lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><X className="size-5" /></button>
       </div>
-      <div className="flex-1 overflow-y-auto px-3 pb-4">
+      <div className={`scrollbar-none flex-1 overflow-y-auto pb-4 ${compact ? 'px-2' : 'px-3'}`}>
         {NAV.map(([group, items]) => (
           <div key={group} className="mt-4">
-            <p className="px-3 pb-1 text-xs font-medium text-brand-300">{group}</p>
+            {compact ? <div className="mx-3 mb-2 h-px bg-brand-900" aria-hidden /> : <p className="px-3 pb-1 text-xs font-medium text-brand-300">{group}</p>}
             {items.map(([to, label, Icon, end]) => (
-              <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex min-h-10 items-center gap-3 rounded-[var(--radius-md)] px-3 text-[15px] transition-colors ${isActive ? 'bg-brand-800 font-semibold text-white' : 'text-brand-100 hover:bg-brand-900 hover:text-white'}`}>
-                <Icon className="size-[18px]" aria-hidden />{label}
-                {counts[to] > 0 && <span className="ml-auto rounded-full bg-gold-500 px-1.5 text-xs font-bold text-date-900">{counts[to]}</span>}
+              <NavLink key={to} to={to} end={end} aria-label={compact ? label : undefined}
+                onMouseEnter={compact ? (e) => setTip({ label: counts[to] > 0 ? `${label} (${counts[to]})` : label, top: e.currentTarget.getBoundingClientRect().top + 20 }) : undefined}
+                onFocus={compact ? (e) => setTip({ label, top: e.currentTarget.getBoundingClientRect().top + 20 }) : undefined}
+                onMouseLeave={compact ? () => setTip(null) : undefined} onBlur={compact ? () => setTip(null) : undefined}
+                className={({ isActive }) => `group/nav relative flex min-h-10 items-center gap-3 rounded-[var(--radius-md)] text-[15px] transition-colors ${compact ? 'justify-center px-0' : 'px-3'} ${isActive ? 'bg-brand-800 font-semibold text-white' : 'text-brand-100 hover:bg-brand-900 hover:text-white'}`}>
+                <Icon className="size-[18px] shrink-0" aria-hidden />{!compact && <span className="truncate">{label}</span>}
+                {counts[to] > 0 && (compact
+                  ? <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-gold-500 ring-2 ring-brand-950" aria-hidden />
+                  : <span className="ml-auto rounded-full bg-gold-500 px-1.5 text-xs font-bold text-date-900">{counts[to]}</span>)}
               </NavLink>
             ))}
           </div>
         ))}
       </div>
-      <div className="border-t border-brand-900 p-3">
-        <Link to="/" className="flex min-h-10 items-center gap-3 rounded-[var(--radius-md)] px-3 text-[15px] text-brand-100 hover:bg-brand-900"><Store className="size-[18px]" aria-hidden />View store</Link>
+      <div className={`border-t border-brand-900 ${compact ? 'p-2' : 'p-3'}`}>
+        <Link to="/" title={compact ? 'View store' : undefined} className={`flex min-h-10 items-center gap-3 rounded-[var(--radius-md)] text-[15px] text-brand-100 hover:bg-brand-900 ${compact ? 'justify-center' : 'px-3'}`}><Store className="size-[18px]" aria-hidden />{compact ? <span className="sr-only">View store</span> : 'View store'}</Link>
       </div>
     </nav>
   )
   return (
     <div className="min-h-screen bg-surface-2">
       <Seo title="Admin" noindex />
-      <aside className="on-dark fixed inset-y-0 left-0 z-40 hidden w-64 bg-brand-950 lg:block">{sidebar}</aside>
-      {open && <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} /><aside className="on-dark animate-drawer-left absolute inset-y-0 left-0 w-72 bg-brand-950">{sidebar}</aside></div>}
-      <div className="lg:pl-64">
+      <aside id="admin-sidebar" className={`on-dark fixed inset-y-0 left-0 z-40 hidden bg-brand-950 transition-[width] duration-300 ease-[cubic-bezier(.16,1,.3,1)] lg:block ${collapsed ? 'w-[76px]' : 'w-64'}`}>{sidebar(collapsed)}</aside>
+      {collapsed && tip && <div role="tooltip" className="animate-fade pointer-events-none fixed left-[84px] z-50 hidden -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-sm)] bg-brand-950 px-2.5 py-1.5 text-xs font-medium text-white shadow-[var(--shadow-3)] ring-1 ring-brand-800 lg:block" style={{ top: tip.top }}>{tip.label}</div>}
+      {open && <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} /><aside className="on-dark animate-drawer-left absolute inset-y-0 left-0 w-72 bg-brand-950">{sidebar(false)}</aside></div>}
+      <div className={`transition-[padding] duration-300 ease-[cubic-bezier(.16,1,.3,1)] ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}>
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 md:px-6">
           <button className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
+          <button className="-ml-2 hidden size-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink lg:flex" onClick={toggleCollapsed} aria-controls="admin-sidebar" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}</button>
           {isDemo && <Badge color="gold" className="hidden sm:inline-flex">Demo mode — data saved in this browser only</Badge>}
           <div className="ml-auto flex items-center gap-1">
             <button onClick={toggleTheme} className="flex size-10 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Toggle theme">{theme === 'dark' ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}</button>
@@ -84,8 +95,8 @@ export function PageHead({ title, sub, actions }) {
     </div>
   )
 }
-export const Card = ({ className = '', children, title, actions }) => (
-  <section className={`rounded-[var(--radius-lg)] border border-line bg-surface ${className}`}>
+export const Card = ({ className = '', children, title, actions, style }) => (
+  <section className={`rounded-[var(--radius-lg)] border border-line bg-surface ${className}`} style={style}>
     {title && <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3.5"><h2 className="font-semibold">{title}</h2>{actions}</div>}
     {children}
   </section>
@@ -103,7 +114,7 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'green', to })
 }
 
 /** Simple accessible bar chart: one series, brand colour, light grid, hover/focus tooltip. */
-export function BarChart({ data, valueKey = 'revenue', labelKey = 'date', height = 220, format = taka, label = 'Revenue by day' }) {
+export function BarChart({ data, valueKey = 'revenue', labelKey = 'date', height = 220, format = taka, label = 'Revenue by day', animate = false }) {
   const [hover, setHover] = useState(null)
   if (!data?.length) return <EmptyState icon={BarChart3} title="No data in this range" />
   const max = Math.max(1, ...data.map((d) => d[valueKey]))
@@ -125,7 +136,7 @@ export function BarChart({ data, valueKey = 'revenue', labelKey = 'date', height
           return (
             <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0} aria-label={`${d[labelKey]}: ${format(d[valueKey])}`}>
               <rect x={L + i * bw} y={T} width={bw} height={H - B - T} fill="transparent" />
-              <rect x={x} y={H - B - h} width={bw * 0.64} height={Math.max(h, d[valueKey] ? 2 : 0)} rx="3" fill={hover === i ? 'var(--color-brand-800)' : 'var(--color-brand-500)'} />
+              <rect x={x} y={H - B - h} width={bw * 0.64} height={Math.max(h, d[valueKey] ? 2 : 0)} rx="3" fill={hover === i ? 'var(--color-brand-800)' : 'var(--color-brand-500)'} className={animate ? 'bar-grow' : undefined} style={animate ? { animationDelay: `${i * 18}ms` } : undefined} />
               {i % every === 0 && <text x={L + i * bw + bw / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--ink-subtle)">{String(d[labelKey]).slice(5)}</text>}
             </g>
           )
@@ -148,10 +159,45 @@ export function HBars({ rows, valueKey, labelKey, format = taka }) {
       {rows.map((r) => (
         <li key={r[labelKey]}>
           <div className="flex justify-between gap-2 text-sm"><span className="truncate">{r[labelKey]}</span><b className="tabular-nums">{format(r[valueKey])}</b></div>
-          <div className="mt-1 h-2 rounded-full bg-surface-3"><div className="h-full rounded-full bg-brand-600" style={{ width: `${(r[valueKey] / max) * 100}%` }} /></div>
+          <div className="mt-1 h-2 rounded-full bg-surface-3"><div className="bar-x h-full rounded-full bg-brand-600" style={{ width: `${(r[valueKey] / max) * 100}%` }} /></div>
         </li>
       ))}
     </ul>
+  )
+}
+
+/* ---------------- Row actions + delete confirmation ---------------- */
+const actBtn = 'flex size-9 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:bg-surface-2'
+/** View (eye) / open / delete buttons for a table row. Clicks don't trigger the row's own click. */
+export function RowActions({ name, onView, openTo, onDelete }) {
+  const stop = (fn) => (e) => { e.stopPropagation(); fn() }
+  return (
+    <div className="flex items-center justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
+      {onView && <button type="button" onClick={stop(onView)} className={actBtn} aria-label={`Quick view ${name}`} title="Quick view"><Eye className="size-[18px]" /></button>}
+      {openTo && <Link to={openTo} className={actBtn} aria-label={`Open ${name}`} title="Open"><Pencil className="size-4" /></Link>}
+      {onDelete && <button type="button" onClick={stop(onDelete)} className={`${actBtn} hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-600/20`} aria-label={`Delete ${name}`} title="Delete"><Trash2 className="size-4" /></button>}
+    </div>
+  )
+}
+
+/** Confirm dialog for destructive actions. Errors show inline; `fallback` offers a safer action (e.g. make inactive). */
+export function DeleteDialog({ open, title, children, confirmLabel = 'Delete', onClose, onConfirm, fallback }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => { if (open) { setErr(''); setBusy(false) } }, [open])
+  const run = async (fn) => { setBusy(true); setErr(''); try { await fn(); onClose() } catch (ex) { setErr(ex.message) } finally { setBusy(false) } }
+  return (
+    <Modal open={open} onClose={onClose} title={title} size="sm" footer={<>
+      <Button variant="ghost" onClick={onClose}>Cancel</Button>
+      {err && fallback ? <Button onClick={() => run(fallback.run)} loading={busy}>{fallback.label}</Button>
+        : <Button variant="danger" onClick={() => run(onConfirm)} loading={busy}><Trash2 className="size-4" />{confirmLabel}</Button>}
+    </>}>
+      <div className="flex gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-danger-50 text-danger-600 dark:bg-danger-600/20"><AlertTriangle className="size-5" aria-hidden /></span>
+        <div className="text-[15px] text-ink-muted">{children}</div>
+      </div>
+      {err && <Alert type="error" className="mt-4">{err}</Alert>}
+    </Modal>
   )
 }
 
