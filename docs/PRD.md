@@ -200,7 +200,7 @@ Placeholder copy was written so the site looks complete. **Check each item; chan
 
 1. **Lot numbers on every pack** (Home "promises", FAQ). Remove if packs don't carry them.
 2. **Hand-sorted before packing at a Genda packing centre** (Home hero, promises, About, FAQ).
-3. **Deshi dates sourced directly from Jashore farmers** (About page).
+3. **Deshi dates sourced directly from Bangladeshi farmers** (About page).
 4. **The About story** ("we were cheated buying Ramadan dates ourselves…").
 5. **Dhaka delivery in 24–48 hours** (hero, trust strip, delivery policy).
 6. **Email `info@barakahglobalmart.com`** and the domain `barakahglobalmart.com` (robots.txt, sitemap, config).

@@ -91,7 +91,7 @@ export default function Home() {
         <div className="container-x flex min-h-[560px] items-end pb-12 pt-40 md:min-h-[600px] md:items-center md:py-20 lg:min-h-[640px]">
           <div ref={heroCopy} className="hero-rise max-w-xl text-white">
             <p className="mb-4 text-brand-200">Shop Halal, Live Blessed</p>
-            <h1 className="text-[2.15rem] font-bold leading-[1.18] sm:text-5xl lg:text-[3.6rem] lg:leading-[1.12]">মদিনার আজওয়া থেকে যশোরের দেশি খেজুর</h1>
+            <h1 className="text-[2.15rem] font-bold leading-[1.18] sm:text-5xl lg:text-[3.6rem] lg:leading-[1.12]">খাঁটি খেজুর, ঘরে বসেই অর্ডার করুন</h1>
             <p className="mt-5 max-w-md text-lg text-brand-100">১৫ জাতের দেশি ও বিদেশি খেজুর, হাতে বাছাই করে ফুড-গ্রেড প্যাকে। ঢাকায় ২৪–৪৮ ঘণ্টায়, সারা দেশে ক্যাশ অন ডেলিভারি।</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button as={Link} to="/shop" variant="white" size="lg">খেজুর বেছে নিন</Button>
@@ -159,7 +159,7 @@ export default function Home() {
           <div data-reveal="image" className="overflow-hidden rounded-[var(--radius-xl)]"><img src="/images/orchard.webp" alt="সূর্যাস্তের আলোয় খেজুর বাগান, গাছে ঝুলছে পাকা খেজুরের কাঁদি" loading="lazy" width="1280" height="853" className="aspect-[4/3] w-full rounded-[var(--radius-xl)] object-cover" /></div>
           <div data-reveal>
             <h2 id="origin-h" className="text-2xl font-bold md:text-[2rem]">কোথা থেকে আসে আমাদের খেজুর</h2>
-            <p className="mt-2 text-ink-muted">প্রতিটি জাত আমরা তার নিজের দেশ থেকে আনি — মদিনার আজওয়া মদিনা থেকে, মাজাফাতি ইরানের বাম থেকে, দেশি খেজুর যশোরের কৃষকের কাছ থেকে।</p>
+            <p className="mt-2 text-ink-muted">প্রতিটি জাত আমরা তার নিজের দেশ থেকে আনি — মদিনার আজওয়া মদিনা থেকে, মাজাফাতি ইরানের বাম থেকে, দেশি খেজুর বাংলাদেশের কৃষকের কাছ থেকে।</p>
             <ul data-reveal="stagger" className="mt-6 divide-y divide-line border-y border-line">
               {originGroups.map(([code, names]) => (
                 <li key={code}><Link to={`/shop?origin=${code}`} className="group flex items-baseline justify-between gap-4 py-3.5 hover:bg-surface-2 md:px-2">

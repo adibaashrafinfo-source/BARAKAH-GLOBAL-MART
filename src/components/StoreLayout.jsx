@@ -202,7 +202,7 @@ function Footer() {
       <div className="container-x grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
         <div>
           <div className="inline-block rounded-[var(--radius-md)] bg-white px-3 py-2"><Logo className="h-12" /></div>
-          <p className="mt-4 max-w-xs text-brand-200">মদিনা থেকে যশোর — বাছাই করা দেশি ও বিদেশি খেজুর, যত্নে প্যাক করে আপনার দরজায়।</p>
+          <p className="mt-4 max-w-xs text-brand-200">বাছাই করা দেশি ও বিদেশি খেজুর, যত্নে প্যাক করে আপনার দরজায়।</p>
           <ul className="mt-5 space-y-2.5 text-[15px]">
             <li className="flex gap-2.5"><MapPin className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.address} ({settings.address_en})</li>
             <li><a href={`tel:${settings.phone?.replace(/\s|-/g, '')}`} className="flex gap-2.5 hover:text-white"><Phone className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.phone}</a></li>

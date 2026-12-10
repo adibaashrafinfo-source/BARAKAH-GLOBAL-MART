@@ -9,6 +9,9 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 # sitemap.xml ডাটাবেস থেকে তৈরি হয় (নতুন প্রোডাক্ট যোগ করলে নিজে থেকেই আপডেট হবে)
 RewriteRule ^sitemap\.xml$ api/index.php [L]
 
+# পুরনো প্রোডাক্ট লিংক নতুন লিংকে পাঠানো (301)
+RewriteRule ^product/deshi-khejur-jashore/?$ /product/deshi-khejur-seasonal [R=301,L]
+
 # API এবং uploads ফোল্ডার SPA rewrite থেকে বাদ
 RewriteRule ^(api|uploads)(/|$) - [L]
 

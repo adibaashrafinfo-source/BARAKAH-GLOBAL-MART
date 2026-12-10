@@ -34,7 +34,7 @@ src/            React app
   data/seed.js  Catalog used by demo mode AND to generate seed.sql
 server/api/     PHP REST API → upload to public_html/api
 server/uploads/ → public_html/uploads
-database/       schema.sql, seed.sql (production), demo-data.sql (sample reviews, testing only), clear-sales-data.sql (empties orders, customers, coupons, POs, suppliers)
+database/       schema.sql, seed.sql (production), demo-data.sql (sample reviews, testing only), clear-sales-data.sql (empties orders, customers, coupons, POs, suppliers), update-remove-jashore.sql (renames the deshi dates product on an existing live database)
 scripts/        generate-sql.mjs, generate-sitemap.mjs, api-smoke-test.mjs
 docs/           PRD, design system, deployment guide (বাংলা), code review
 ```

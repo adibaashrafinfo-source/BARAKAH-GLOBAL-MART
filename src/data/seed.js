@@ -30,7 +30,7 @@ export const categories = [
   { id: 2, slug: 'saudi-premium', name: 'সৌদি প্রিমিয়াম', name_en: 'Saudi Premium', description: 'কাসিম ও আল-আহসার সুক্কারি, মাবরুম, কালমি, খালাস।', image: '/images/products/sukkari.webp', sort_order: 2, is_active: 1 },
   { id: 3, slug: 'medjool-jumbo', name: 'মেডজুল ও জাম্বো', name_en: 'Medjool & Jumbo', description: 'বড় সাইজের, নরম ও রসালো মেডজুল।', image: '/images/products/medjool.webp', sort_order: 3, is_active: 1 },
   { id: 4, slug: 'international', name: 'ইরানি, ইরাকি ও আফ্রিকান', name_en: 'International', description: 'মাজাফাতি, মরিয়ম, জাহিদি, ডেগলেট নূর।', image: '/images/products/mazafati.webp', sort_order: 4, is_active: 1 },
-  { id: 5, slug: 'deshi-khejur', name: 'দেশি খেজুর', name_en: 'Bangladeshi Dates', description: 'যশোর-চুয়াডাঙ্গার গাছ থেকে সরাসরি।', image: '/images/products/deshi.webp', sort_order: 5, is_active: 1 },
+  { id: 5, slug: 'deshi-khejur', name: 'দেশি খেজুর', name_en: 'Bangladeshi Dates', description: 'বাংলাদেশের কৃষকের গাছ থেকে সরাসরি।', image: '/images/products/deshi.webp', sort_order: 5, is_active: 1 },
   { id: 6, slug: 'gift-box', name: 'গিফট বক্স', name_en: 'Gift Boxes', description: 'রমজান, ঈদ ও উপহারের জন্য বাছাই করা বক্স।', image: '/images/products/gift-box.webp', sort_order: 6, is_active: 1 },
 ]
 
@@ -185,10 +185,10 @@ export const products = [
     variants: [v('AMBR', '৫০০ গ্রাম', 500, 1150, 1300, 830, 20), v('AMBR', '১ কেজি', 1000, 2200, 2500, 1600, 2)],
   },
   {
-    id: 14, slug: 'deshi-khejur-jashore', name: 'দেশি খেজুর (যশোর)', name_en: 'Deshi Dates (Jashore)', category_id: 5,
-    origin: 'BD', origin_city: 'যশোর', grade: 'standard', texture: 'soft', sweetness: 3, size: 'small',
-    short_description: 'যশোরের গাছ থেকে মৌসুমি দেশি খেজুর — টাটকা, ছোট, প্রাকৃতিক মিষ্টি।',
-    description: 'বাংলাদেশের যশোর ও চুয়াডাঙ্গার কৃষকদের কাছ থেকে সরাসরি সংগ্রহ করা দেশি খেজুর। আকারে ছোট, রং কমলা-বাদামি, স্বাদে হালকা মিষ্টি। কোনো কেমিক্যাল বা প্রিজারভেটিভ নেই। মৌসুমি পণ্য — স্টক সীমিত।',
+    id: 14, slug: 'deshi-khejur-seasonal', name: 'দেশি খেজুর (মৌসুমি)', name_en: 'Deshi Dates (Seasonal)', category_id: 5,
+    origin: 'BD', origin_city: '', grade: 'standard', texture: 'soft', sweetness: 3, size: 'small',
+    short_description: 'দেশের গাছ থেকে মৌসুমি দেশি খেজুর — টাটকা, ছোট, প্রাকৃতিক মিষ্টি।',
+    description: 'বাংলাদেশের কৃষকদের কাছ থেকে সরাসরি সংগ্রহ করা দেশি খেজুর। আকারে ছোট, রং কমলা-বাদামি, স্বাদে হালকা মিষ্টি। কোনো কেমিক্যাল বা প্রিজারভেটিভ নেই। মৌসুমি পণ্য — স্টক সীমিত।',
     benefits: ['কৃষকের কাছ থেকে সরাসরি', 'কেমিক্যাল-মুক্ত', 'দেশি পণ্যকে সমর্থন'],
     storage: 'ফ্রিজে রাখুন এবং ৭–১০ দিনের মধ্যে খেয়ে ফেলুন।',
     images: img('deshi'), is_featured: 1, is_active: 1, badge: 'new',

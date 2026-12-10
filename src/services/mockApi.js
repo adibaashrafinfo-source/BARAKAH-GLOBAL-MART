@@ -3,7 +3,7 @@
 import * as seed from '../data/seed'
 import { shippingFee, couponDiscount, ADMIN_ROLES, orderNumber, normalizePhone } from './shared'
 
-const KEY = 'bgm_demo_db_v4'
+const KEY = 'bgm_demo_db_v5'
 const TOKEN_KEY = 'bgm_token'
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms))
 const clone = (x) => JSON.parse(JSON.stringify(x))
