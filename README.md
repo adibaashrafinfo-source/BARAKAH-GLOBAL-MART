@@ -44,6 +44,7 @@ docs/           PRD, design system, deployment guide (বাংলা), code rev
 - [docs/PRD.md](docs/PRD.md): product requirements, features, business rules, data model, API, roadmap, **content to verify before launch**
 - [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md): tokens, components, screen specs, accessibility checklist
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Vercel preview and cPanel go-live, step by step (বাংলায়)
+- [docs/CPANEL-GITHUB-DEPLOY.md](docs/CPANEL-GITHUB-DEPLOY.md): MySQL setup and automatic GitHub → FTP deploys to cPanel, with step-by-step prompts for the Claude browser extension (বাংলায়)
 - [docs/CODE-REVIEW.md](docs/CODE-REVIEW.md): what was tested, bugs fixed, security notes
 
 ## Live admin login (after importing seed.sql)

@@ -1,0 +1,90 @@
+# Builds the live (MySQL) version of the site and uploads it to cPanel over FTP.
+# Runs on every push to main, or by hand from the Actions tab ("Run workflow").
+#
+# One-time setup (see docs/CPANEL-GITHUB-DEPLOY.md):
+#   Settings > Secrets and variables > Actions
+#     Secrets:   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
+#     Variables: SITE_URL (e.g. https://barakahglobalmart.com)
+#                FTP_SERVER_DIR (optional, default ./  = the FTP account's own folder)
+#                FTP_PROTOCOL   (optional, default ftps; use ftp only if FTPS fails)
+#
+# Never uploaded, never deleted on the server: api/config.php and the product photos in uploads/.
+
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cpanel-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_FTP: ${{ secrets.FTP_SERVER != '' && secrets.FTP_USERNAME != '' && secrets.FTP_PASSWORD != '' }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - name: Check FTP settings
+        if: env.HAS_FTP != 'true'
+        run: echo "::warning::FTP secrets are not set yet, so nothing was deployed. Add FTP_SERVER, FTP_USERNAME and FTP_PASSWORD under Settings > Secrets and variables > Actions."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_FTP == 'true'
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_FTP == 'true'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Build React (live mode, talks to /api)
+        if: env.HAS_FTP == 'true'
+        run: |
+          npm ci
+          VITE_API_URL=/api VITE_SITE_URL="$SITE_URL" npm run build
+          # A live build contains no demo database code; stop if it does.
+          if grep -lq "bgm_demo_db" dist/assets/*.js; then echo "::error::Build came out in demo mode (VITE_API_URL missing)"; exit 1; fi
+
+      - name: Put the files in the cPanel layout
+        if: env.HAS_FTP == 'true'
+        run: |
+          mkdir -p deploy/api deploy/uploads
+          cp -a dist/. deploy/
+          cp -a server/api/. deploy/api/
+          rm -f deploy/api/config.php
+          cp server/uploads/.htaccess deploy/uploads/.htaccess
+          rm -f deploy/sitemap.xml   # live sitemap comes from the database via .htaccess
+          echo "Files to upload:"; find deploy -type f | wc -l; du -sh deploy
+
+      - name: Upload over FTP
+        if: env.HAS_FTP == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          port: 21
+          local-dir: ./deploy/
+          server-dir: ${{ vars.FTP_SERVER_DIR || './' }}
+          # Only files this action uploaded before can be deleted; config.php and
+          # uploaded product photos are never touched.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            api/config.php
+          timeout: 120000
+
+      - name: Check the live API
+        if: env.HAS_FTP == 'true' && env.SITE_URL != ''
+        continue-on-error: true
+        run: |
+          sleep 5
+          out=$(curl -fsS "$SITE_URL/api/health" || true)
+          echo "$out"
+          if echo "$out" | grep -q '"db":true'; then echo "Live site and database are working."; else echo "::warning::$SITE_URL/api/health did not answer with db:true. On the first deploy this is expected until api/config.php is created on the server."; fi

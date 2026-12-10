@@ -29,6 +29,8 @@
 
 ## ২. cPanel-এ লাইভ সাইট (MySQL)
 
+> **সহজ উপায়:** GitHub থেকে FTP দিয়ে অটো-ডিপ্লয় সেট করতে চাইলে [`CPANEL-GITHUB-DEPLOY.md`](CPANEL-GITHUB-DEPLOY.md) দেখুন। একবার সেট করলে push করলেই সাইট আপডেট হয়, নিজের কম্পিউটারে বিল্ড বা হাতে আপলোড করতে হয় না। নিচের ধাপগুলো হাতে আপলোড করার পদ্ধতি।
+
 ### যা লাগবে
 - PHP **8.1 বা নতুন** (cPanel → *MultiPHP Manager*)। Extension: `pdo_mysql`, `fileinfo`, `mbstring` (সাধারণত চালু থাকে; না থাকলে *Select PHP Version → Extensions*)
 - MySQL 5.7+ বা MariaDB 10.3+
