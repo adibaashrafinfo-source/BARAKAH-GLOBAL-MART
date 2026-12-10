@@ -75,6 +75,9 @@ function public_routes(string $m, array $s): void {
     /* ---------- catalog ---------- */
     if ($m === 'GET' && $s[0] === 'products' && isset($s[1])) {
         $p = one('SELECT * FROM products WHERE (slug = ? OR id = ?) AND is_active = 1', [$s[1], ctype_digit($s[1]) ? (int) $s[1] : 0]);
+        // Renamed product: old and new links both work, whether or not update-remove-jashore.sql has been run yet.
+        $renamed = ['deshi-khejur-jashore' => 'deshi-khejur-seasonal', 'deshi-khejur-seasonal' => 'deshi-khejur-jashore'];
+        if (!$p && isset($renamed[$s[1]])) $p = one('SELECT * FROM products WHERE slug = ? AND is_active = 1', [$renamed[$s[1]]]);
         if (!$p) throw new ApiError('পণ্যটি পাওয়া যায়নি', 404);
         [$p] = hydrate_products([$p]);
         $related = hydrate_products(all('SELECT * FROM products WHERE id <> ? AND is_active = 1 AND (category_id = ? OR texture = ?) ORDER BY sold_count DESC LIMIT 4', [$p['id'], $p['category_id'], $p['texture']]));
