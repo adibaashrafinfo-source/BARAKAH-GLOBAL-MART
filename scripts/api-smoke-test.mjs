@@ -1,4 +1,4 @@
-// API smoke test: 65 checks across public, customer, admin and inventory endpoints.
+// API smoke test: 67 checks across public, customer, admin and inventory endpoints.
 // ⚠ Creates test orders, products, suppliers and POs. Run ONLY against a test database loaded with schema.sql + seed.sql + demo-data.sql, never against the live store.
 // Usage: API=http://localhost:8080/api node scripts/api-smoke-test.mjs
 const B = process.env.API || 'http://localhost:8080/api'; let tok = null; const fails = []; let n = 0
@@ -16,6 +16,9 @@ const pub = async () => {
   await call('POST', '/coupons/validate', { code: 'BARAKAH10', subtotal: 2000 }); await call('POST', '/coupons/validate', { code: 'XXX', subtotal: 2000 }, 422)
   return pd
 }
+// the seed has no coupons, so make the one the order test uses
+const setupTok = (await call('POST', '/auth/login', { email: 'admin@barakahglobalmart.com', password: 'Barakah@2026' }))?.token
+await call('POST', '/admin/coupons', { code: 'BARAKAH10', type: 'percent', value: 10, min_order: 1000, max_discount: 300, is_active: 1 }, 200, setupTok)
 const pd = await pub()
 const v = pd?.product?.variants?.[0] ?? pd?.variants?.[0]
 if (!v) fails.push('no variant on product: ' + JSON.stringify(pd).slice(0, 300))

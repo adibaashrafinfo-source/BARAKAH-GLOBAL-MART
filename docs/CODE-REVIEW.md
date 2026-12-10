@@ -8,7 +8,7 @@ Date: December 2026. Scope: the whole project (React frontend, PHP API, MySQL sc
 |---|---|---|
 | Frontend compiles | `npm run build` (Vite 6), demo and live builds | Pass. Storefront JS about 53 KB gzip plus 60 KB vendor; admin is split into its own chunks |
 | Database | `schema.sql` → `seed.sql` → `demo-data.sql` imported into **MariaDB 10.11** | All 19 tables created; 15 products and 27 variants; Bangla text stored correctly as utf8mb4 |
-| PHP API | `php -l` on every file, then **65 HTTP requests** against the real database (`scripts/api-smoke-test.mjs`) | 65/65 pass |
+| PHP API | `php -l` on every file, then **67 HTTP requests** against the real database (`scripts/api-smoke-test.mjs`) | 67/67 pass |
 | Live build in a browser | React built with `VITE_API_URL=/api` and served in the same layout as cPanel (`public_html/` + `api/` + `uploads/`), driven by Playwright | Order placed from the storefront appears in admin; all 15 admin screens load; 0 console errors; 0 PHP warnings |
 | Demo build in a browser | Playwright against `vite preview` | Purchase flow, stock deduction (64→63), cancel restores stock (64), PO receive clears low stock |
 | Contrast | Measured with the WCAG formula | Two failures found and fixed (see below) |

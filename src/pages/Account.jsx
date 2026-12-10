@@ -54,8 +54,8 @@ export function Login() {
       <Seo title="লগইন" noindex />
       {isDemo && (
         <Alert type="info" className="mb-5">
-          <b>ডেমো অ্যাকাউন্ট:</b><br />অ্যাডমিন: admin@barakahglobalmart.com / admin123<br />কাস্টমার: customer@demo.com / 123456
-          <div className="mt-2 flex gap-2"><button type="button" className="underline" onClick={() => setF({ email: 'admin@barakahglobalmart.com', password: 'admin123' })}>অ্যাডমিন বসান</button><button type="button" className="underline" onClick={() => setF({ email: 'customer@demo.com', password: '123456' })}>কাস্টমার বসান</button></div>
+          <b>ডেমো অ্যাকাউন্ট:</b><br />অ্যাডমিন: admin@barakahglobalmart.com / admin123<br />কাস্টমার হিসেবে দেখতে নিচে নতুন অ্যাকাউন্ট খুলুন।
+          <div className="mt-2 flex gap-2"><button type="button" className="underline" onClick={() => setF({ email: 'admin@barakahglobalmart.com', password: 'admin123' })}>অ্যাডমিন বসান</button></div>
         </Alert>
       )}
       {err && <Alert type="error" className="mb-4">{err}</Alert>}

@@ -3,7 +3,7 @@
 import * as seed from '../data/seed'
 import { shippingFee, couponDiscount, ADMIN_ROLES, orderNumber, normalizePhone } from './shared'
 
-const KEY = 'bgm_demo_db_v3'
+const KEY = 'bgm_demo_db_v4'
 const TOKEN_KEY = 'bgm_token'
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms))
 const clone = (x) => JSON.parse(JSON.stringify(x))
@@ -14,34 +14,19 @@ class ApiError extends Error {
 }
 
 function initDb() {
+  // Catalog, stock, categories, reviews, settings and staff are pre-filled.
+  // Orders, customers, coupons, suppliers and purchase orders start empty.
   const products = clone(seed.products)
-  const orders = seed.buildOrders()
   const movements = []
   let mid = 0
-  // opening stock = current stock + sold in non-cancelled seed orders, then replay sales
-  const sold = {}
-  orders.forEach((o) => o.status !== 'cancelled' && o.items.forEach((it) => (sold[it.variant_id] = (sold[it.variant_id] || 0) + it.qty)))
-  const bal = {}
   const opening = new Date(Date.now() - 32 * 86400000).toISOString()
   products.forEach((p) => p.variants.forEach((v) => {
-    bal[v.id] = v.stock + (sold[v.id] || 0)
-    movements.push({ id: ++mid, variant_id: v.id, type: 'opening', qty: bal[v.id], balance_after: bal[v.id], reference: 'OPENING', note: 'Opening stock', user_name: 'Admin', created_at: opening })
+    movements.push({ id: ++mid, variant_id: v.id, type: 'opening', qty: v.stock, balance_after: v.stock, reference: 'OPENING', note: 'Opening stock', user_name: 'Admin', created_at: opening })
   }))
-  ;[...orders].reverse().forEach((o) => o.status !== 'cancelled' && o.items.forEach((it) => {
-    bal[it.variant_id] -= it.qty
-    movements.push({ id: ++mid, variant_id: it.variant_id, type: 'sale', qty: -it.qty, balance_after: bal[it.variant_id], reference: o.order_number, note: '', user_name: 'System', created_at: o.created_at })
-  }))
-  const d = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
-  const purchase_orders = [
-    { id: 1, po_number: 'PO-2026-001', supplier_id: 2, status: 'received', order_date: d(20), expected_date: d(12), received_date: d(12), shipping_cost: 4500, notes: 'রমজানের আগে সুক্কারি স্টক', items: [{ variant_id: 112, qty: 40, unit_cost: 880, received_qty: 40 }], created_at: d(20) },
-    { id: 2, po_number: 'PO-2026-002', supplier_id: 1, status: 'ordered', order_date: d(4), expected_date: d(-6), received_date: null, shipping_cost: 6000, notes: 'আজওয়া ১ কেজি ও আম্বার রিস্টক', items: [{ variant_id: 102, qty: 50, unit_cost: 2050, received_qty: 0 }, { variant_id: 138, qty: 20, unit_cost: 1600, received_qty: 0 }], created_at: d(4) },
-    { id: 3, po_number: 'PO-2026-003', supplier_id: 4, status: 'draft', order_date: d(1), expected_date: d(-14), received_date: null, shipping_cost: 0, notes: '', items: [{ variant_id: 120, qty: 60, unit_cost: 590, received_qty: 0 }], created_at: d(1) },
-  ]
-  purchase_orders.forEach((po) => { po.subtotal = po.items.reduce((s, i) => s + i.qty * i.unit_cost, 0); po.total = po.subtotal + po.shipping_cost })
   return {
     categories: clone(seed.categories), products, suppliers: clone(seed.suppliers), coupons: clone(seed.coupons),
-    settings: clone(seed.settings), users: clone(seed.users), addresses: clone(seed.addresses), orders,
-    reviews: clone(seed.reviews), purchase_orders, stock_movements: movements, wishlists: { 3: [1, 4] },
+    settings: clone(seed.settings), users: clone(seed.users), addresses: clone(seed.addresses), orders: [],
+    reviews: clone(seed.reviews), purchase_orders: [], stock_movements: movements, wishlists: {},
     newsletter: [], messages: [],
   }
 }

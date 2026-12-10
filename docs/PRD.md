@@ -205,7 +205,7 @@ Placeholder copy was written so the site looks complete. **Check each item; chan
 5. **Dhaka delivery in 24–48 hours** (hero, trust strip, delivery policy).
 6. **Email `info@barakahglobalmart.com`** and the domain `barakahglobalmart.com` (robots.txt, sitemap, config).
 7. **All prices, stock quantities and cost prices** in the seed data.
-8. **Supplier names and phone numbers** (`seed.sql` → suppliers): these are **examples**. Delete them and add your real suppliers.
-9. **Coupons** BARAKAH10, RAMADAN200, WELCOME50.
+8. **Suppliers, coupons, customers, orders and purchase orders** start empty (December 2026). Add your real suppliers and any coupons from the admin panel.
+9. **Sample reviews** exist only in the demo and in `demo-data.sql`; the live seed has none.
 10. **Return policy, privacy policy, terms**: have these reviewed.
 11. **Product photos**: AI-generated illustrative images. Replace them with photos of your actual stock before launch (Admin → Products → Images).

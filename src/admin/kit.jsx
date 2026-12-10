@@ -117,13 +117,16 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'green', to })
 export function BarChart({ data, valueKey = 'revenue', labelKey = 'date', height = 220, format = taka, label = 'Revenue by day', animate = false }) {
   const [hover, setHover] = useState(null)
   if (!data?.length) return <EmptyState icon={BarChart3} title="No data in this range" />
+  if (data.every((d) => !Number(d[valueKey]))) return <EmptyState icon={BarChart3} title="No sales in this period yet" />
   const max = Math.max(1, ...data.map((d) => d[valueKey]))
   const nice = Math.pow(10, Math.floor(Math.log10(max)))
-  const top = Math.ceil(max / nice) * nice
+  let top = Math.ceil(max / nice) * nice
+  // small whole-number counts (orders): make every grid line a whole number
+  if (top < 20 && data.every((d) => Number.isInteger(Number(d[valueKey])))) top = Math.ceil(top / 4) * 4
   const W = 800, H = height, L = 52, B = 26, T = 10
   const bw = (W - L) / data.length
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * top)
-  const short = (v) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : Math.round(v))
+  const short = (v) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : Number.isInteger(v) ? v : Math.round(v * 10) / 10)
   const total = data.reduce((s, d) => s + d[valueKey], 0)
   const every = Math.ceil(data.length / 8)
   return (

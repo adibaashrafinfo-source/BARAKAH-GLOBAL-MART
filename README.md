@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-Without `VITE_API_URL` the site runs in **demo mode**, with data in the browser. Demo logins: `admin@barakahglobalmart.com` / `admin123`, `customer@demo.com` / `123456`.
+Without `VITE_API_URL` the site runs in **demo mode**, with data in the browser. Demo logins: `admin@barakahglobalmart.com` / `admin123`, `manager@barakahglobalmart.com` / `manager123`. To see the customer side, register a new account. Orders, customers, coupons, suppliers and purchase orders start empty.
 
 ## Folders
 
@@ -34,7 +34,7 @@ src/            React app
   data/seed.js  Catalog used by demo mode AND to generate seed.sql
 server/api/     PHP REST API → upload to public_html/api
 server/uploads/ → public_html/uploads
-database/       schema.sql, seed.sql (production), demo-data.sql (testing only)
+database/       schema.sql, seed.sql (production), demo-data.sql (sample reviews, testing only), clear-sales-data.sql (empties orders, customers, coupons, POs, suppliers)
 scripts/        generate-sql.mjs, generate-sitemap.mjs, api-smoke-test.mjs
 docs/           PRD, design system, deployment guide (বাংলা), code review
 ```

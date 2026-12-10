@@ -1,5 +1,6 @@
--- Barakah Global Mart — production seed (catalog, suppliers, coupons, settings, admin)
+-- Barakah Global Mart — production seed (catalog, stock, settings, admin)
 -- Ratings, sold counts and reviews start at zero: they fill up from real customers.
+-- Suppliers, coupons, customers, orders and purchase orders start empty: add them in the admin panel.
 SET NAMES utf8mb4;
 
 INSERT INTO categories (id, name, name_en, slug, description, image, sort_order, is_active) VALUES
@@ -84,19 +85,6 @@ INSERT INTO stock_movements (variant_id, type, qty, balance_after, reference, no
   (125, 'opening', 15, 15, 'OPENING', 'Opening stock (edit in Inventory)', '2026-12-01 00:00:00'),
   (126, 'opening', 18, 18, 'OPENING', 'Opening stock (edit in Inventory)', '2026-12-01 00:00:00'),
   (127, 'opening', 8, 8, 'OPENING', 'Opening stock (edit in Inventory)', '2026-12-01 00:00:00');
-
-INSERT INTO suppliers (id, name, company, phone, email, country, address, notes, is_active, created_at) VALUES
-  (1, 'Abdullah Al-Harbi', 'Al-Madinah Dates Trading Est.', '+966 55 123 4567', 'sales@almadinahdates.example', 'সৌদি আরব', 'Al-Awali, Madinah', 'আজওয়া, সাফাওয়ি, আম্বার', 1, '2026-12-01 00:00:00'),
-  (2, 'Fahad Al-Qassimi', 'Qassim Farms Export', '+966 50 987 6543', 'export@qassimfarms.example', 'সৌদি আরব', 'Buraydah, Qassim', 'সুক্কারি, মাবরুম, কালমি, সাগাই', 1, '2026-12-01 00:00:00'),
-  (3, 'Omar Haddad', 'Jordan Valley Medjool Co.', '+962 79 555 1122', 'info@jvmedjool.example', 'জর্ডান', 'Jordan Valley', 'মেডজুল জাম্বো/লার্জ', 1, '2026-12-01 00:00:00'),
-  (4, 'Reza Karimi', 'Bam Dried Fruits Co.', '+98 912 345 6789', 'sales@bamfruits.example', 'ইরান', 'Bam, Kerman', 'মাজাফাতি, মরিয়ম', 1, '2026-12-01 00:00:00'),
-  (5, 'মোঃ রফিকুল ইসলাম', 'চট্টগ্রাম ফ্রুটস ইমপোর্টার্স', '+880 1711-000000', 'ctgfruits@example.com', 'বাংলাদেশ', 'খাতুনগঞ্জ, চট্টগ্রাম', 'জাহিদি, খালাস, ডেগলেট নূর — লোকাল ইমপোর্টার', 1, '2026-12-01 00:00:00'),
-  (6, 'আব্দুল মালেক', 'যশোর খেজুর চাষী সমিতি', '+880 1811-000000', NULL, 'বাংলাদেশ', 'চৌগাছা, যশোর', 'দেশি খেজুর (মৌসুমি)', 1, '2026-12-01 00:00:00');
-
-INSERT INTO coupons (code, type, value, min_order, max_discount, usage_limit, used_count, starts_at, expires_at, is_active) VALUES
-  ('BARAKAH10', 'percent', 10, 1000, 300, 500, 0, '2026-01-01', '2027-12-31', 1),
-  ('RAMADAN200', 'fixed', 200, 2500, NULL, 1000, 0, '2026-01-01', '2027-04-30', 1),
-  ('WELCOME50', 'fixed', 50, 500, NULL, NULL, 0, '2026-01-01', '2027-12-31', 1);
 
 INSERT INTO settings (`key`, `value`) VALUES
   ('store_name', 'Barakah Global Mart'),
