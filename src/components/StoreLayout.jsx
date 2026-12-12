@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useScrollReveal, useScrolled } from './motion'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Heart, Menu, Moon, Phone, Search, ShoppingBag, Sun, Trash2, Truck, User, X, MessageCircle, MapPin, Mail } from 'lucide-react'
+import { Heart, Home, LayoutGrid, Menu, Moon, Phone, Search, ShoppingBag, Sun, Trash2, Truck, User, X, MessageCircle, MapPin, Mail } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { Button, IconButton, Logo, QtyStepper } from './ui'
 import api, { isDemo } from '../services/api'
@@ -264,17 +264,69 @@ function FloatingWhatsApp() {
   )
 }
 
+// Bottom tab bar for phones: floating glass pill with a sliding active indicator.
+// Hidden on product pages (their own sticky buy bar) and checkout (keeps the form clear).
+const TAB_HIDDEN = (path) => path.startsWith('/product/') || path === '/checkout'
+function activeTabIndex(path) {
+  if (path === '/') return 0
+  if (path.startsWith('/shop') || path.startsWith('/category/')) return 1
+  if (path.startsWith('/account/wishlist')) return 3
+  if (path.startsWith('/account') || path === '/login' || path.startsWith('/admin')) return 4
+  return -1
+}
+function MobileTabBar() {
+  const { cartCount, setCartOpen, wishlist, user } = useApp()
+  const { pathname } = useLocation()
+  const accountTo = user ? (['admin', 'manager', 'staff'].includes(user.role) ? '/admin' : '/account') : '/login'
+  const active = activeTabIndex(pathname)
+  const tabCls = ({ isActive }) => `relative z-10 flex h-full flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition-colors ${isActive ? 'text-brand-800 dark:text-link' : 'text-ink-muted'}`
+  const badge = (n) => n > 0 && <span className="absolute right-[calc(50%-18px)] top-1.5 flex min-w-4 items-center justify-center rounded-full bg-gold-500 px-1 text-[10px] font-bold leading-4 text-date-900" aria-hidden>{n > 99 ? '99+' : n}</span>
+  const items = [
+    { kind: 'link', to: '/', end: true, label: 'হোম', Icon: Home },
+    { kind: 'link', to: '/shop', label: 'খেজুর', Icon: LayoutGrid },
+    { kind: 'cart', label: 'কার্ট', Icon: ShoppingBag },
+    { kind: 'link', to: '/account/wishlist', label: 'পছন্দ', Icon: Heart },
+    { kind: 'link', to: accountTo, label: user ? 'অ্যাকাউন্ট' : 'লগইন', Icon: User },
+  ]
+  if (TAB_HIDDEN(pathname)) return null
+  return (
+    <nav aria-label="মোবাইল নেভিগেশন" className="no-print fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 md:hidden">
+      <div className="relative flex h-[68px] items-stretch rounded-full border border-line bg-surface/90 p-1.5 shadow-[var(--shadow-3)] backdrop-blur-xl supports-[backdrop-filter]:bg-surface/80">
+        {active >= 0 && <span aria-hidden className="absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] rounded-full bg-brand-50 transition-transform duration-500 [transition-timing-function:cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none dark:bg-surface-3" style={{ transform: `translateX(${active * 100}%)` }} />}
+        {items.map((it) => {
+          const Icon = it.Icon
+          const isActive = it.kind === 'link' && active === items.indexOf(it)
+          const content = (
+            <>
+              <span className="relative flex size-7 items-center justify-center">
+                <Icon className={`size-[22px] transition-transform duration-300 ${isActive ? '-translate-y-0.5 scale-110' : ''}`} strokeWidth={isActive ? 2.25 : 1.8} aria-hidden />
+                {it.kind === 'cart' && badge(cartCount)}
+                {it.label === 'পছন্দ' && badge(wishlist.length)}
+              </span>
+              <span className="leading-none">{it.label}</span>
+            </>
+          )
+          if (it.kind === 'cart') return <button key="cart" type="button" onClick={() => setCartOpen(true)} aria-label={`কার্ট (${cartCount}টি পণ্য)`} className="relative z-10 flex h-full flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-ink-muted">{content}</button>
+          return <NavLink key={it.label} to={it.to} end={it.end} className={tabCls} aria-current={isActive ? 'page' : undefined}>{content}</NavLink>
+        })}
+      </div>
+    </nav>
+  )
+}
+
 export default function StoreLayout() {
   const { pathname } = useLocation()
   const mainRef = useRef(null)
   useScrollReveal(mainRef)
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const tabs = !TAB_HIDDEN(pathname)
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`flex min-h-screen flex-col ${tabs ? 'pb-[calc(env(safe-area-inset-bottom)+6rem)] md:pb-0' : ''}`}>
       <a href="#main" className="sr-only z-[100] rounded-md bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">মূল কনটেন্টে যান</a>
       <Header />
       <main id="main" ref={mainRef} className="flex-1"><Outlet /></main>
       <Footer />
+      <MobileTabBar />
       <CartDrawer />
       <FloatingWhatsApp />
     </div>
