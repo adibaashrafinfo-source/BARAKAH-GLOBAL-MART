@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
-import { Heart, ShoppingBag } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Heart, ShoppingBag, Zap } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { Badge, Price, Rating, Skeleton, SweetnessMeter } from './ui'
+import { Badge, Button, Price, Rating, Skeleton, SweetnessMeter } from './ui'
 import { productPricing } from '../services/format'
 import { ORIGINS, GRADES, TEXTURES } from '../data/seed'
 
@@ -9,9 +9,11 @@ export const BADGES = { bestseller: ['সবচেয়ে বেশি বি�
 
 export function ProductCard({ product: p, priority = false }) {
   const { addToCart, wishlist, toggleWishlist } = useApp()
+  const nav = useNavigate()
   const { price, compare, inStock } = productPricing(p)
   const firstAvailable = p.variants.filter((v) => Number(v.stock) > 0 && Number(v.is_active) !== 0).sort((a, b) => a.price - b.price)[0]
   const wished = wishlist.includes(p.id)
+  const buyNow = () => { if (!firstAvailable) return; addToCart(p, firstAvailable, 1, { open: false }); nav('/checkout') }
   const badge = BADGES[p.badge]
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[var(--shadow-2)]">
@@ -34,16 +36,21 @@ export function ProductCard({ product: p, priority = false }) {
           <span className="text-xs text-ink-muted">{TEXTURES[p.texture]}</span>
           {p.rating_count > 0 && <Rating value={p.rating_avg} count={p.rating_count} />}
         </div>
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+        <div className="mt-auto flex flex-col gap-3 pt-3">
           <div>
             {p.variants.length > 1 && <span className="block text-xs text-ink-subtle">শুরু</span>}
             <Price price={price} compare={compare} size="sm" />
           </div>
-          <button disabled={!firstAvailable} onClick={() => firstAvailable && addToCart(p, firstAvailable)}
-            className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-800 text-white transition-colors hover:bg-brand-900 disabled:bg-surface-3 disabled:text-ink-subtle"
-            aria-label={firstAvailable ? `${p.name} ${firstAvailable.label} কার্টে যোগ করুন` : `${p.name} স্টকে নেই`}>
-            <ShoppingBag className="size-[18px]" />
-          </button>
+          <div className="relative z-10 grid grid-cols-2 gap-2">
+            <Button size="sm" variant="secondary" disabled={!firstAvailable} onClick={() => firstAvailable && addToCart(p, firstAvailable)}
+              aria-label={firstAvailable ? `${p.name} ${firstAvailable.label} কার্টে যোগ করুন` : `${p.name} স্টকে নেই`} className="w-full whitespace-nowrap px-2">
+              <ShoppingBag className="hidden size-4 sm:block" aria-hidden />কার্টে যোগ
+            </Button>
+            <Button size="sm" variant="gold" disabled={!firstAvailable} onClick={buyNow}
+              aria-label={firstAvailable ? `${p.name} ${firstAvailable.label} এখনই কিনুন` : `${p.name} স্টকে নেই`} className="w-full whitespace-nowrap px-2">
+              <Zap className="hidden size-4 sm:block" aria-hidden />কিনুন
+            </Button>
+          </div>
         </div>
       </div>
     </article>
