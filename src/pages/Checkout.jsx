@@ -94,7 +94,7 @@ export function CartPage() {
 
 /* ---------- Checkout ---------- */
 export function Checkout() {
-  const { cart, cartSubtotal, clearCart, settings, user, shippingFor } = useApp()
+  const { cart, updateQty, cartSubtotal, clearCart, settings, user, shippingFor } = useApp()
   const nav = useNavigate()
   const [f, setF] = useState({ customer_name: '', phone: '', email: '', shipping_zone: 'inside', city: 'ঢাকা', area: '', address_line: '', payment_method: 'cod', transaction_id: '', notes: '' })
   const [errors, setErrors] = useState({})
@@ -219,9 +219,12 @@ export function Checkout() {
           <ul className="mt-3 max-h-72 divide-y divide-line overflow-y-auto">
             {cart.map((it) => (
               <li key={it.variant_id} className="flex items-center gap-3 py-3">
-                <span className="relative"><img src={it.image} alt="" className="size-14 rounded-[var(--radius-md)] object-cover" /><span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-surface">{it.qty}</span></span>
-                <span className="flex-1 text-sm"><b className="block font-medium">{it.name}</b><span className="text-ink-subtle">{it.label}</span></span>
-                <span className="text-sm font-semibold">{taka(it.price * it.qty)}</span>
+                <img src={it.image} alt="" className="size-14 shrink-0 rounded-[var(--radius-md)] object-cover" />
+                <span className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+                  <span className="min-w-0"><b className="block truncate font-medium">{it.name}</b><span className="text-ink-subtle">{it.label}</span></span>
+                  <QtyStepper size="sm" value={it.qty} max={it.stock} onChange={(q) => updateQty(it.variant_id, q)} label={`${it.name} — পরিমাণ`} />
+                </span>
+                <span className="shrink-0 text-sm font-semibold">{taka(it.price * it.qty)}</span>
               </li>
             ))}
           </ul>
