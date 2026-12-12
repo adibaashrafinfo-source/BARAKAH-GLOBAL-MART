@@ -165,6 +165,11 @@
   }
 }
 
+/* Mobile: grid items must be allowed to shrink below their content (tables scroll inside their own wrapper, not the page) */
+@layer base {
+  .grid > * { min-width: 0; }
+}
+
 @layer components {
   .container-x {
     width: 100%;

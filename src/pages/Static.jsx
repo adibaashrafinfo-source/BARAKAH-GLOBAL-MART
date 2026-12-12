@@ -46,9 +46,9 @@ export function Contact() {
         <div className="mt-8 grid gap-10 lg:grid-cols-2">
           <div>
             <ul className="space-y-5 text-[1.05rem]">
-              <li className="flex gap-4"><Phone className="mt-1 size-5 text-brand-700 dark:text-link" aria-hidden /><div><b className="block">ফোন</b><a href={`tel:${tel}`} className="text-link hover:underline">{settings.phone}</a><p className="text-sm text-ink-subtle">সকাল ৯টা – রাত ১০টা, প্রতিদিন</p></div></li>
+              <li className="flex gap-4"><Phone className="mt-1 size-5 text-brand-700 dark:text-link" aria-hidden /><div><b className="block">ফোন</b><a href={`tel:${tel}`} className="inline-flex min-h-11 items-center text-link hover:underline">{settings.phone}</a><p className="text-sm text-ink-subtle">সকাল ৯টা – রাত ১০টা, প্রতিদিন</p></div></li>
               <li className="flex gap-4"><MessageCircle className="mt-1 size-5 text-brand-700 dark:text-link" aria-hidden /><div><b className="block">হোয়াটসঅ্যাপ</b><a href={`https://wa.me/${settings.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">মেসেজ পাঠান</a></div></li>
-              <li className="flex gap-4"><Mail className="mt-1 size-5 text-brand-700 dark:text-link" aria-hidden /><div><b className="block">ইমেইল</b><a href={`mailto:${settings.email}`} className="text-link hover:underline">{settings.email}</a></div></li>
+              <li className="flex gap-4"><Mail className="mt-1 size-5 text-brand-700 dark:text-link" aria-hidden /><div><b className="block">ইমেইল</b><a href={`mailto:${settings.email}`} className="inline-flex min-h-11 items-center text-link hover:underline">{settings.email}</a></div></li>
               <li className="flex gap-4"><MapPin className="mt-1 size-5 text-brand-700 dark:text-link" aria-hidden /><div><b className="block">ঠিকানা</b>{settings.address}<br /><span className="text-ink-subtle">{settings.address_en}</span></div></li>
             </ul>
           </div>

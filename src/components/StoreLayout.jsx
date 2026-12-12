@@ -205,9 +205,9 @@ function Footer() {
           <p className="mt-4 max-w-xs text-brand-200">বাছাই করা দেশি ও বিদেশি খেজুর, যত্নে প্যাক করে আপনার দরজায়।</p>
           <ul className="mt-5 space-y-2.5 text-[15px]">
             <li className="flex gap-2.5"><MapPin className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.address} ({settings.address_en})</li>
-            <li><a href={`tel:${settings.phone?.replace(/\s|-/g, '')}`} className="flex gap-2.5 hover:text-white"><Phone className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.phone}</a></li>
-            <li><a href={`https://wa.me/${settings.whatsapp}`} target="_blank" rel="noopener noreferrer" className="flex gap-2.5 hover:text-white"><MessageCircle className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />হোয়াটসঅ্যাপে মেসেজ</a></li>
-            <li><a href={`mailto:${settings.email}`} className="flex gap-2.5 hover:text-white"><Mail className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.email}</a></li>
+            <li><a href={`tel:${settings.phone?.replace(/\s|-/g, '')}`} className="flex min-h-11 items-center gap-2.5 hover:text-white"><Phone className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.phone}</a></li>
+            <li><a href={`https://wa.me/${settings.whatsapp}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2.5 hover:text-white"><MessageCircle className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />হোয়াটসঅ্যাপে মেসেজ</a></li>
+            <li><a href={`mailto:${settings.email}`} className="flex min-h-11 items-center gap-2.5 hover:text-white"><Mail className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.email}</a></li>
           </ul>
         </div>
         <div>

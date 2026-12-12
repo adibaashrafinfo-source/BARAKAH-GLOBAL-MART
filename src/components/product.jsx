@@ -23,7 +23,7 @@ export function ProductCard({ product: p, priority = false }) {
       </Link>
       {badge && <Badge color={badge[1]} className="absolute left-3 top-3 shadow-[var(--shadow-1)]">{badge[0]}</Badge>}
       <button onClick={() => toggleWishlist(p)} aria-pressed={wished} aria-label={wished ? `${p.name} উইশলিস্ট থেকে সরান` : `${p.name} উইশলিস্টে রাখুন`}
-        className="absolute right-2 top-2 z-10 flex size-10 items-center justify-center rounded-full bg-surface/90 text-ink-muted shadow-[var(--shadow-1)] backdrop-blur transition hover:text-danger-600">
+        className="absolute right-2 top-2 z-10 flex size-11 items-center justify-center rounded-full sm:size-10 bg-surface/90 text-ink-muted shadow-[var(--shadow-1)] backdrop-blur transition hover:text-danger-600">
         <Heart className={`size-[18px] ${wished ? 'fill-danger-600 text-danger-600' : ''}`} />
       </button>
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">

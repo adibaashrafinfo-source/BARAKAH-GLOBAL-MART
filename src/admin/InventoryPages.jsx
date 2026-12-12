@@ -47,7 +47,7 @@ export function Inventory() {
         <Card className="mt-4">
           <div className="flex flex-wrap gap-2 border-b border-line p-3">
             <SearchInput value={q} onChange={setQ} placeholder="Product or SKU" className="w-full sm:w-64" />
-            <select className="field h-10 min-h-0 w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Stock status"><option value="">All</option><option value="low">Needs reorder (low + out)</option><option value="out">Out of stock</option><option value="ok">Healthy</option></select>
+            <select className="field min-h-11 min-w-0 flex-1 sm:flex-none sm:w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Stock status"><option value="">All</option><option value="low">Needs reorder (low + out)</option><option value="out">Out of stock</option><option value="ok">Healthy</option></select>
           </div>
           <DataTable loading={!rows} rows={filtered} rowKey="variant_id" columns={[
             { key: 'p', label: 'Product', render: (r) => <div className="flex items-center gap-3"><img src={r.image} alt="" className="size-10 rounded object-cover" /><div><Link to={`/admin/products/${r.product_id}`} className="font-semibold hover:text-link">{r.product_name}</Link><span className="block text-xs text-ink-subtle">{r.label}</span></div></div> },
@@ -91,7 +91,7 @@ function Movements() {
     <Card className="mt-4">
       <div className="flex flex-wrap gap-2 border-b border-line p-3">
         <SearchInput value={params.q} onChange={(v) => setParams({ ...params, q: v, page: 1 })} placeholder="Product, SKU or reference" className="w-full sm:w-64" />
-        <select className="field h-10 min-h-0 w-auto" value={params.type} onChange={(e) => setParams({ ...params, type: e.target.value, page: 1 })} aria-label="Type"><option value="">All types</option>{Object.entries(MOVE_TYPES).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select className="field min-h-11 min-w-0 flex-1 sm:flex-none sm:w-auto" value={params.type} onChange={(e) => setParams({ ...params, type: e.target.value, page: 1 })} aria-label="Type"><option value="">All types</option>{Object.entries(MOVE_TYPES).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>
       </div>
       <DataTable loading={loading} rows={data.items} columns={[
         { key: 'created_at', label: 'Date', render: (m) => fmtDate(m.created_at, true) },
@@ -189,10 +189,10 @@ export function PurchaseOrderForm() {
                 {po.items.map((it, i) => (
                   <tr key={i} className="border-t border-line">
                     <td className="p-2">{readOnly ? <span>{it.product_name || variants.find((v) => v.variant_id === it.variant_id)?.product_name} <span className="text-ink-subtle">({it.label || variants.find((v) => v.variant_id === it.variant_id)?.label})</span></span> : (
-                      <select className="field h-10 min-h-0" value={it.variant_id} onChange={upI(i, 'variant_id')} required aria-label="Variant"><option value="">Choose product…</option>{variants.map((v) => <option key={v.variant_id} value={v.variant_id}>{v.product_name} — {v.label} (stock {v.stock})</option>)}</select>
+                      <select className="field" value={it.variant_id} onChange={upI(i, 'variant_id')} required aria-label="Variant"><option value="">Choose product…</option>{variants.map((v) => <option key={v.variant_id} value={v.variant_id}>{v.product_name} — {v.label} (stock {v.stock})</option>)}</select>
                     )}</td>
-                    <td className="p-2"><input disabled={readOnly} className="field h-10 min-h-0 w-24" type="number" min="1" value={it.qty} onChange={upI(i, 'qty')} aria-label="Quantity" /></td>
-                    <td className="p-2"><input disabled={readOnly} className="field h-10 min-h-0 w-28" type="number" min="0" value={it.unit_cost} onChange={upI(i, 'unit_cost')} aria-label="Unit cost" /></td>
+                    <td className="p-2"><input disabled={readOnly} className="field w-24" type="number" min="1" value={it.qty} onChange={upI(i, 'qty')} aria-label="Quantity" /></td>
+                    <td className="p-2"><input disabled={readOnly} className="field w-28" type="number" min="0" value={it.unit_cost} onChange={upI(i, 'unit_cost')} aria-label="Unit cost" /></td>
                     <td className="p-2 font-semibold tabular-nums">{taka(it.qty * it.unit_cost)}</td>
                     <td className="p-2">{po.status === 'received' ? <Badge>{it.received_qty}</Badge> : !readOnly && <button type="button" onClick={() => setPo({ ...po, items: po.items.filter((_, k) => k !== i) })} className="flex size-9 items-center justify-center text-ink-subtle hover:text-danger-600" aria-label="Remove"><Trash2 className="size-4" /></button>}</td>
                   </tr>

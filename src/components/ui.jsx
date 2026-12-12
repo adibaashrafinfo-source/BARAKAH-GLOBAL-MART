@@ -18,7 +18,7 @@ const BTN_VARIANTS = {
   gold: 'bg-gold-500 text-date-900 hover:bg-gold-300',
   white: 'bg-white text-brand-900 hover:bg-brand-50',
 }
-const BTN_SIZES = { sm: 'h-9 px-3 text-sm', md: 'h-11 px-5 text-[0.95rem]', lg: 'h-13 px-7 text-base' }
+const BTN_SIZES = { sm: 'h-11 px-3 text-sm sm:h-9', md: 'h-11 px-5 text-[0.95rem]', lg: 'h-13 px-7 text-base' }
 
 export const Button = forwardRef(function Button({ as: As = 'button', variant = 'primary', size = 'md', loading, disabled, className = '', children, ...props }, ref) {
   const cls = `${BTN_BASE} ${BTN_VARIANTS[variant]} ${BTN_SIZES[size]} ${className}`
@@ -173,7 +173,7 @@ export function QtyStepper({ value, onChange, max = 99, min = 1, size = 'md', la
   return (
     <div className={`inline-flex ${h} items-center rounded-[var(--radius-md)] border border-line-strong bg-surface`} role="group" aria-label={label}>
       <button type="button" className={`flex ${h} w-10 items-center justify-center text-ink-muted hover:text-ink disabled:opacity-40`} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="কমান"><Minus className="size-4" /></button>
-      <input type="number" inputMode="numeric" value={value} min={min} max={max} onChange={(e) => onChange(Math.max(min, Math.min(max, Number(e.target.value) || min)))} className="w-10 bg-transparent text-center font-semibold [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none" aria-label={label} />
+      <input type="number" inputMode="numeric" value={value} min={min} max={max} onChange={(e) => onChange(Math.max(min, Math.min(max, Number(e.target.value) || min)))} className="h-full w-10 bg-transparent text-center font-semibold [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none" aria-label={label} />
       <button type="button" className={`flex ${h} w-10 items-center justify-center text-ink-muted hover:text-ink disabled:opacity-40`} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="বাড়ান"><Plus className="size-4" /></button>
     </div>
   )
@@ -199,7 +199,7 @@ export function Breadcrumbs({ items }) {
         {items.map((it, i) => (
           <li key={i} className="flex items-center gap-1.5">
             {i > 0 && <span aria-hidden>/</span>}
-            {it.to ? <Link to={it.to} className="hover:text-link hover:underline">{it.label}</Link> : <span aria-current="page" className="text-ink-muted">{it.label}</span>}
+            {it.to ? <Link to={it.to} className="inline-flex min-h-8 items-center hover:text-link hover:underline">{it.label}</Link> : <span aria-current="page" className="text-ink-muted">{it.label}</span>}
           </li>
         ))}
       </ol>

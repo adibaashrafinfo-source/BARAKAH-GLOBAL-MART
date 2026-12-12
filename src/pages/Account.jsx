@@ -158,9 +158,9 @@ export function AccountHome() {
   return (
     <div>
       <h1 className="text-2xl font-bold">আসসালামু আলাইকুম, {user.name}</h1>
-      <dl className="mt-6 grid gap-4 sm:grid-cols-3">
+      <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-4">
         {[['মোট অর্ডার', orders.length], ['চলমান অর্ডার', active.length], ['মোট কেনাকাটা', taka(spent)]].map(([l, v]) => (
-          <div key={l} className="rounded-[var(--radius-lg)] bg-surface-2 p-5"><dt className="text-sm text-ink-muted">{l}</dt><dd className="mt-1 text-2xl font-bold">{v}</dd></div>
+          <div key={l} className="min-w-0 rounded-[var(--radius-lg)] bg-surface-2 p-3 sm:p-5"><dt className="text-xs text-ink-muted sm:text-sm">{l}</dt><dd className="mt-1 truncate text-lg font-bold tabular-nums sm:text-2xl">{v}</dd></div>
         ))}
       </dl>
       {active[0] && (

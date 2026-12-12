@@ -29,9 +29,9 @@ export function Products() {
       <Card>
         <div className="flex flex-wrap gap-2 border-b border-line p-3">
           <SearchInput value={params.q || ''} onChange={(v) => set('q', v)} placeholder="Search name or SKU" className="w-full sm:w-64" />
-          <select className="field h-10 min-h-0 w-auto" value={params.category || ''} onChange={(e) => set('category', e.target.value)} aria-label="Category"><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-          <select className="field h-10 min-h-0 w-auto" value={params.status || ''} onChange={(e) => set('status', e.target.value)} aria-label="Status"><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
-          <select className="field h-10 min-h-0 w-auto" value={params.stock || ''} onChange={(e) => set('stock', e.target.value)} aria-label="Stock"><option value="">Any stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select>
+          <select className="field min-h-11 min-w-0 flex-1 sm:flex-none sm:w-auto" value={params.category || ''} onChange={(e) => set('category', e.target.value)} aria-label="Category"><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <select className="field min-h-11 min-w-0 flex-1 sm:flex-none sm:w-auto" value={params.status || ''} onChange={(e) => set('status', e.target.value)} aria-label="Status"><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          <select className="field min-h-11 min-w-0 flex-1 sm:flex-none sm:w-auto" value={params.stock || ''} onChange={(e) => set('stock', e.target.value)} aria-label="Stock"><option value="">Any stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select>
         </div>
         <DataTable loading={loading} rows={data.items} onRowClick={(p) => nav(`/admin/products/${p.id}`)} columns={[
           { key: 'name', label: 'Product', render: (p) => <div className="flex items-center gap-3"><img src={p.images[0]} alt="" className="size-11 rounded-[var(--radius-sm)] object-cover" /><div><b className="block">{p.name}</b><span className="text-xs text-ink-subtle">{p.name_en}</span></div></div> },
@@ -128,20 +128,49 @@ export function ProductForm() {
           </Card>
 
           <Card title="Variants, prices & stock" actions={<Button size="sm" variant="secondary" onClick={() => setP({ ...p, variants: [...p.variants, { ...NEW_VARIANT }] })}><Plus className="size-4" />Add variant</Button>}>
-            <div className="overflow-x-auto">
+            {/* phones: one labelled form card per variant */}
+            <ul className="grid gap-3 p-3 md:hidden">
+              {p.variants.map((v, i) => (
+                <li key={i} className="rounded-[var(--radius-md)] border border-line p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">Variant {i + 1}</span>
+                    <div className="flex items-center gap-1">
+                      <label className="inline-flex min-h-11 items-center gap-2 px-2 text-sm">
+                        <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={Number(v.is_active) === 1} onChange={upV(i, 'is_active')} />Active
+                      </label>
+                      <button type="button" disabled={p.variants.length === 1} onClick={() => setP({ ...p, variants: p.variants.filter((_, k) => k !== i) })} className="flex size-11 items-center justify-center rounded-full text-ink-subtle hover:text-danger-600 disabled:opacity-30" aria-label="Remove variant"><Trash2 className="size-4" /></button>
+                    </div>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-3">
+                    <label className="col-span-2 grid gap-1 text-xs text-ink-muted">Label<input className="field" value={v.label} onChange={upV(i, 'label')} required placeholder="১ কেজি" /></label>
+                    <label className="grid gap-1 text-xs text-ink-muted">Price ৳<input className="field" type="number" value={v.price} onChange={upV(i, 'price')} required /></label>
+                    <label className="grid gap-1 text-xs text-ink-muted">Compare ৳<input className="field" type="number" value={v.compare_price} onChange={upV(i, 'compare_price')} /></label>
+                    <label className="grid gap-1 text-xs text-ink-muted">Cost ৳<input className="field" type="number" value={v.cost_price} onChange={upV(i, 'cost_price')} /></label>
+                    <label className="grid gap-1 text-xs text-ink-muted">Weight (g)<input className="field" type="number" value={v.weight_g} onChange={upV(i, 'weight_g')} /></label>
+                    <label className="col-span-2 grid gap-1 text-xs text-ink-muted">SKU<input className="field font-mono text-sm" value={v.sku} onChange={upV(i, 'sku')} required /></label>
+                    <label className="grid gap-1 text-xs text-ink-muted">{isNew ? 'Opening stock' : 'Stock'}
+                      {v.id ? <span className="flex min-h-11 items-center px-1 text-sm font-semibold tabular-nums text-ink">{v.stock}</span> : <input className="field" type="number" min="0" value={v.stock} onChange={upV(i, 'stock')} />}
+                    </label>
+                    <label className="grid gap-1 text-xs text-ink-muted">Reorder at<input className="field" type="number" value={v.reorder_level} onChange={upV(i, 'reorder_level')} /></label>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="scrollbar-none relative hidden overflow-x-auto md:block">
               <table className="w-full min-w-[860px] text-sm">
                 <thead className="bg-surface-2 text-xs text-ink-muted"><tr>{['Label', 'Weight (g)', 'SKU', 'Price ৳', 'Compare ৳', 'Cost ৳', isNew ? 'Opening stock' : 'Stock', 'Reorder at', 'Active', ''].map((h) => <th key={h} className="px-2 py-2.5 text-left font-semibold">{h}</th>)}</tr></thead>
                 <tbody>
                   {p.variants.map((v, i) => (
                     <tr key={i} className="border-t border-line">
-                      <td className="p-1.5"><input className="field h-10 min-h-0" value={v.label} onChange={upV(i, 'label')} required placeholder="১ কেজি" aria-label="Label" /></td>
-                      <td className="p-1.5"><input className="field h-10 min-h-0 w-24" type="number" value={v.weight_g} onChange={upV(i, 'weight_g')} aria-label="Weight" /></td>
-                      <td className="p-1.5"><input className="field h-10 min-h-0 w-36 font-mono text-xs" value={v.sku} onChange={upV(i, 'sku')} required aria-label="SKU" /></td>
-                      <td className="p-1.5"><input className="field h-10 min-h-0 w-24" type="number" value={v.price} onChange={upV(i, 'price')} required aria-label="Price" /></td>
-                      <td className="p-1.5"><input className="field h-10 min-h-0 w-24" type="number" value={v.compare_price} onChange={upV(i, 'compare_price')} aria-label="Compare price" /></td>
-                      <td className="p-1.5"><input className="field h-10 min-h-0 w-24" type="number" value={v.cost_price} onChange={upV(i, 'cost_price')} aria-label="Cost price" /></td>
-                      <td className="p-1.5">{v.id ? <span className="px-2 tabular-nums">{v.stock}</span> : <input className="field h-10 min-h-0 w-20" type="number" min="0" value={v.stock} onChange={upV(i, 'stock')} aria-label="Opening stock" />}</td>
-                      <td className="p-1.5"><input className="field h-10 min-h-0 w-20" type="number" value={v.reorder_level} onChange={upV(i, 'reorder_level')} aria-label="Reorder level" /></td>
+                      <td className="p-1.5"><input className="field" value={v.label} onChange={upV(i, 'label')} required placeholder="১ কেজি" aria-label="Label" /></td>
+                      <td className="p-1.5"><input className="field w-24" type="number" value={v.weight_g} onChange={upV(i, 'weight_g')} aria-label="Weight" /></td>
+                      <td className="p-1.5"><input className="field w-36 font-mono text-xs" value={v.sku} onChange={upV(i, 'sku')} required aria-label="SKU" /></td>
+                      <td className="p-1.5"><input className="field w-24" type="number" value={v.price} onChange={upV(i, 'price')} required aria-label="Price" /></td>
+                      <td className="p-1.5"><input className="field w-24" type="number" value={v.compare_price} onChange={upV(i, 'compare_price')} aria-label="Compare price" /></td>
+                      <td className="p-1.5"><input className="field w-24" type="number" value={v.cost_price} onChange={upV(i, 'cost_price')} aria-label="Cost price" /></td>
+                      <td className="p-1.5">{v.id ? <span className="px-2 tabular-nums">{v.stock}</span> : <input className="field w-20" type="number" min="0" value={v.stock} onChange={upV(i, 'stock')} aria-label="Opening stock" />}</td>
+                      <td className="p-1.5"><input className="field w-20" type="number" value={v.reorder_level} onChange={upV(i, 'reorder_level')} aria-label="Reorder level" /></td>
                       <td className="p-1.5 text-center"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={Number(v.is_active) === 1} onChange={upV(i, 'is_active')} aria-label="Active" /></td>
                       <td className="p-1.5"><button type="button" disabled={p.variants.length === 1} onClick={() => setP({ ...p, variants: p.variants.filter((_, k) => k !== i) })} className="flex size-9 items-center justify-center rounded text-ink-subtle hover:text-danger-600 disabled:opacity-30" aria-label="Remove variant"><Trash2 className="size-4" /></button></td>
                     </tr>
@@ -207,7 +236,7 @@ export function Orders() {
       <Card>
         <div className="flex flex-wrap gap-2 border-b border-line p-3">
           <SearchInput value={params.q || ''} onChange={(v) => set('q', v)} placeholder="Order no, name or phone" className="w-full sm:w-72" />
-          <select className="field h-10 min-h-0 w-auto" value={params.payment_status || ''} onChange={(e) => set('payment_status', e.target.value)} aria-label="Payment"><option value="">Any payment</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select>
+          <select className="field min-h-11 min-w-0 flex-1 sm:flex-none sm:w-auto" value={params.payment_status || ''} onChange={(e) => set('payment_status', e.target.value)} aria-label="Payment"><option value="">Any payment</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select>
         </div>
         <DataTable loading={loading} rows={data.items} onRowClick={(o) => nav(`/admin/orders/${o.id}`)} columns={[
           { key: 'order_number', label: 'Order', render: (o) => <b>{o.order_number}</b> },

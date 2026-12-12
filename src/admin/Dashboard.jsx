@@ -60,15 +60,15 @@ function KpiCard({ i, icon: Icon, tone, label, value, format, delta, spark, spar
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <span className={`flex size-11 items-center justify-center rounded-[var(--radius-md)] ${tones[tone]}`}><Icon className="size-5" aria-hidden /></span>
-        {spark && <Sparkline values={spark} id={sparkId} />}
+        <span className={`flex size-9 items-center justify-center rounded-[var(--radius-md)] sm:size-11 ${tones[tone]}`}><Icon className="size-5" aria-hidden /></span>
+        {spark && <span className="hidden sm:block"><Sparkline values={spark} id={sparkId} /></span>}
       </div>
-      <p className="mt-4 text-sm text-ink-muted">{label}</p>
-      <div className="mt-1 flex flex-wrap items-baseline gap-2"><p className="text-[1.7rem] font-bold leading-none tabular-nums"><CountUp value={value} format={format} /></p>{delta && <DeltaPill delta={delta} />}</div>
+      <p className="mt-3 text-[13px] text-ink-muted sm:mt-4 sm:text-sm">{label}</p>
+      <div className="mt-1 flex flex-wrap items-baseline gap-2"><p className="text-2xl font-bold leading-none tabular-nums sm:text-[1.7rem]"><CountUp value={value} format={format} /></p>{delta && <DeltaPill delta={delta} />}</div>
       {foot && <div className="mt-3 text-xs text-ink-subtle">{foot}</div>}
     </>
   )
-  const cls = 'dash-in block h-full rounded-[var(--radius-lg)] border border-line bg-surface p-5 transition-[box-shadow,translate,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[var(--shadow-2)]'
+  const cls = 'dash-in block h-full rounded-[var(--radius-lg)] border border-line bg-surface p-4 sm:p-5 transition-[box-shadow,translate,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[var(--shadow-2)]'
   return to ? <Link to={to} className={cls} style={{ '--i': i }}>{body}</Link> : <div className={cls} style={{ '--i': i }}>{body}</div>
 }
 
@@ -156,15 +156,15 @@ export function Dashboard() {
       </section>
 
       {(k.low_stock + k.out_of_stock > 0) && (
-        <Link to="/admin/inventory?status=low" className="dash-in flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] border border-[#fedf89] bg-warning-50 px-4 py-3 text-sm text-warning-700 transition-colors hover:border-warning-700/40 dark:border-warning-700/40 dark:bg-warning-700/10 dark:text-[#fec84b]" style={{ '--i': 1 }}>
-          <span className="flex size-8 items-center justify-center rounded-full bg-white/70 dark:bg-white/10"><AlertTriangle className="size-4" aria-hidden /></span>
-          <span><b>{k.out_of_stock} out of stock, {k.low_stock} running low.</b> Reorder before you lose sales.</span>
-          <span className="ml-auto font-semibold underline underline-offset-2">Review stock</span>
+        <Link to="/admin/inventory?status=low" className="dash-in flex items-center gap-3 rounded-[var(--radius-lg)] border border-[#fedf89] bg-warning-50 px-4 py-3 text-sm text-warning-700 transition-colors hover:border-warning-700/40 dark:border-warning-700/40 dark:bg-warning-700/10 dark:text-[#fec84b]" style={{ '--i': 1 }}>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/70 dark:bg-white/10"><AlertTriangle className="size-4" aria-hidden /></span>
+          <span className="min-w-0 flex-1"><b>{k.out_of_stock} out of stock, {k.low_stock} running low.</b> Reorder before you lose sales.</span>
+          <span className="shrink-0 font-semibold underline underline-offset-2">Review stock</span>
         </Link>
       )}
 
       {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <KpiCard i={2} icon={Banknote} tone="green" label="Revenue, last 30 days" value={k.revenue} format={taka} delta={deltas.revenue} spark={last14.map((x) => x.revenue)} sparkId="spark-rev" foot="Change: last 7 days vs the 7 before" />
         <KpiCard i={3} icon={ShoppingCart} tone="blue" label="Orders, last 30 days" value={k.orders} delta={deltas.orders} spark={last14.map((x) => x.orders)} sparkId="spark-ord" to="/admin/orders" foot={`${k.pending} waiting for a confirmation call`} />
         <KpiCard i={4} icon={Receipt} tone="gold" label="Average order" value={k.aov} format={taka} foot={<>

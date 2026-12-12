@@ -69,7 +69,7 @@ export function AdminLayout() {
       <aside id="admin-sidebar" className={`on-dark fixed inset-y-0 left-0 z-40 hidden bg-brand-950 transition-[width] duration-300 ease-[cubic-bezier(.16,1,.3,1)] lg:block ${collapsed ? 'w-[76px]' : 'w-64'}`}>{sidebar(collapsed)}</aside>
       {collapsed && tip && <div role="tooltip" className="animate-fade pointer-events-none fixed left-[84px] z-50 hidden -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-sm)] bg-brand-950 px-2.5 py-1.5 text-xs font-medium text-white shadow-[var(--shadow-3)] ring-1 ring-brand-800 lg:block" style={{ top: tip.top }}>{tip.label}</div>}
       {open && <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} /><aside className="on-dark animate-drawer-left absolute inset-y-0 left-0 w-72 bg-brand-950">{sidebar(false)}</aside></div>}
-      <div className={`transition-[padding] duration-300 ease-[cubic-bezier(.16,1,.3,1)] ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}>
+      <div className={`transition-[padding] duration-300 ease-[cubic-bezier(.16,1,.3,1)] ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'} min-w-0`}>
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 md:px-6">
           <button className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
           <button className="-ml-2 hidden size-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink lg:flex" onClick={toggleCollapsed} aria-controls="admin-sidebar" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}</button>
@@ -80,7 +80,7 @@ export function AdminLayout() {
             <button onClick={logout} className="ml-2 flex size-10 items-center justify-center rounded-full text-ink-muted hover:bg-danger-50 hover:text-danger-600" aria-label="Log out"><LogOut className="size-[18px]" /></button>
           </div>
         </header>
-        <main className="p-4 md:p-6 lg:p-8"><Outlet /></main>
+        <main className="min-w-0 p-4 md:p-6 lg:p-8"><Outlet /></main>
       </div>
     </div>
   )
@@ -206,23 +206,60 @@ export function DeleteDialog({ open, title, children, confirmLabel = 'Delete', o
 
 /* ---------------- Data table ---------------- */
 export function DataTable({ columns, rows, loading, empty = 'Nothing here yet', onRowClick, rowKey = 'id' }) {
+  // Phones (< md): each row becomes a stacked card. Desktop keeps the real table.
+  const isAct = (c) => !c.label || c.key === 'actions'
+  const titleCol = columns.find((c) => !isAct(c))
+  const fieldCols = columns.filter((c) => !isAct(c) && c !== titleCol)
+  const actCols = columns.filter(isAct)
+  const cell = (c, r) => (c.render ? c.render(r) : r[c.key])
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="border-b border-line bg-surface-2 text-xs text-ink-muted">
-          <tr>{columns.map((c) => <th key={c.key} scope="col" className={`px-4 py-3 font-semibold ${c.align === 'right' ? 'text-right' : ''} ${c.className || ''}`}>{c.label}</th>)}</tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {loading ? Array.from({ length: 5 }).map((_, i) => <tr key={i}>{columns.map((c) => <td key={c.key} className="px-4 py-3.5"><Skeleton className="h-4" /></td>)}</tr>)
-            : rows.length === 0 ? <tr><td colSpan={columns.length}><EmptyState icon={Inbox} title={empty} /></td></tr>
-              : rows.map((r) => (
-                <tr key={r[rowKey]} className={onRowClick ? 'cursor-pointer hover:bg-surface-2' : ''} onClick={onRowClick ? () => onRowClick(r) : undefined}>
-                  {columns.map((c) => <td key={c.key} className={`px-4 py-3 align-middle ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className || ''}`}>{c.render ? c.render(r) : r[c.key]}</td>)}
-                </tr>
-              ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className="relative hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="border-b border-line bg-surface-2 text-xs text-ink-muted">
+            <tr>{columns.map((c) => <th key={c.key} scope="col" className={`px-4 py-3 font-semibold ${c.align === 'right' ? 'text-right' : ''} ${c.className || ''}`}>{c.label}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {loading ? Array.from({ length: 5 }).map((_, i) => <tr key={i}>{columns.map((c) => <td key={c.key} className="px-4 py-3.5"><Skeleton className="h-4" /></td>)}</tr>)
+              : rows.length === 0 ? <tr><td colSpan={columns.length}><EmptyState icon={Inbox} title={empty} /></td></tr>
+                : rows.map((r) => (
+                  <tr key={r[rowKey]} className={onRowClick ? 'cursor-pointer hover:bg-surface-2' : ''} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+                    {columns.map((c) => <td key={c.key} className={`px-4 py-3 align-middle ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className || ''}`}>{cell(c, r)}</td>)}
+                  </tr>
+                ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="md:hidden">
+        {loading ? (
+          <ul className="grid gap-3 p-3">{Array.from({ length: 4 }).map((_, i) => <li key={i} className="rounded-[var(--radius-md)] border border-line p-4"><Skeleton className="h-4 w-2/3" /><Skeleton className="mt-3 h-3 w-full" /></li>)}</ul>
+        ) : rows.length === 0 ? (
+          <EmptyState icon={Inbox} title={empty} />
+        ) : (
+          <ul className="grid gap-3 p-3">
+            {rows.map((r) => (
+              <li key={r[rowKey]} className="rounded-[var(--radius-md)] border border-line bg-surface p-4" onClick={onRowClick ? () => onRowClick(r) : undefined}>
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 text-[15px] font-semibold">{titleCol && cell(titleCol, r)}</div>
+                  {actCols.length > 0 && <div className="shrink-0">{actCols.map((c) => <span key={c.key}>{cell(c, r)}</span>)}</div>}
+                </div>
+                {fieldCols.length > 0 && (
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-line pt-3 text-sm">
+                    {fieldCols.map((c) => (
+                      <div key={c.key} className={`min-w-0 ${c.align === 'right' ? 'text-right' : ''} ${c.mobileWide ? 'col-span-2' : ''}`}>
+                        <dt className="text-xs text-ink-subtle">{c.label}</dt>
+                        <dd className="mt-0.5 min-w-0 tabular-nums">{cell(c, r)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -245,7 +282,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', classN
   return (
     <div className={`relative ${className}`}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
-      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="field h-10 min-h-0 pl-9" />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="field pl-9" />
     </div>
   )
 }
