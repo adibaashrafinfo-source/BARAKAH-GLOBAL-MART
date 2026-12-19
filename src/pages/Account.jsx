@@ -192,7 +192,7 @@ export function AccountOrderDetail() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><Link to="/account/orders" className="text-sm text-link hover:underline">সব অর্ডার</Link><h1 className="text-2xl font-bold">{o.order_number}</h1><p className="text-sm text-ink-muted">{fmtDate(o.created_at, true)}</p></div>
-        <Button variant="secondary" onClick={() => window.print()} className="no-print">ইনভয়েস প্রিন্ট</Button>
+        <Button as={Link} to={`/invoice/${o.id}`} variant="secondary" className="no-print">ইনভয়েস দেখুন / ডাউনলোড</Button>
       </div>
       <div className="rounded-[var(--radius-lg)] border border-line p-5"><OrderTimeline order={o} /></div>
       <div className="grid gap-6 md:grid-cols-2">

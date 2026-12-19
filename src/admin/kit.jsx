@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Package, Tags, ShoppingCart, Users, Boxes, Truck, ClipboardList, TicketPercent, MessageSquareText, BarChart3, Settings, UserCog, Menu, X, Store, LogOut, Moon, Sun, Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Inbox, Eye, AlertTriangle, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { LayoutDashboard, Package, Tags, ShoppingCart, Users, Boxes, Truck, ClipboardList, TicketPercent, MessageSquareText, BarChart3, Settings, UserCog, Menu, X, Store, LogOut, Moon, Sun, Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Inbox, Eye, AlertTriangle, PanelLeftClose, PanelLeftOpen, LayoutTemplate } from 'lucide-react'
 import api, { isDemo } from '../services/api'
 import { useApp } from '../context/AppContext'
 import { Alert, Badge, Button, Checkbox, EmptyState, Input, Logo, Modal, Select, Seo, Skeleton, Spinner, Textarea } from '../components/ui'
@@ -13,7 +13,7 @@ const NAV = [
   ['Sales', [['/admin/orders', 'Orders', ShoppingCart], ['/admin/customers', 'Customers', Users], ['/admin/coupons', 'Coupons', TicketPercent], ['/admin/reviews', 'Reviews', MessageSquareText]]],
   ['Catalog', [['/admin/products', 'Products', Package], ['/admin/categories', 'Categories', Tags]]],
   ['Inventory', [['/admin/inventory', 'Stock', Boxes], ['/admin/purchase-orders', 'Purchase Orders', ClipboardList], ['/admin/suppliers', 'Suppliers', Truck]]],
-  ['System', [['/admin/settings', 'Settings', Settings], ['/admin/users', 'Staff & Roles', UserCog]]],
+  ['System', [['/admin/content', 'Website content', LayoutTemplate], ['/admin/settings', 'Settings', Settings], ['/admin/users', 'Staff & Roles', UserCog]]],
 ]
 
 export function AdminLayout() {

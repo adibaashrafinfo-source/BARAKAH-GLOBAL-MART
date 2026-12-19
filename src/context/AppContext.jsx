@@ -108,7 +108,7 @@ export function AppProvider({ children }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div className="fixed bottom-4 left-1/2 z-[100] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2 md:bottom-6" role="status" aria-live="polite">
+      <div className="no-print fixed bottom-4 left-1/2 z-[100] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2 md:bottom-6" role="status" aria-live="polite">
         {toasts.map((t) => {
           const Icon = t.type === 'error' ? AlertTriangle : t.type === 'info' ? Info : CheckCircle2
           return (

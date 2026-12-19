@@ -128,20 +128,29 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; prev?.focus?.() }
   }, [open, onClose])
   if (!open) return null
-  const w = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' }[size]
+  const w = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-2xl' }[size]
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
       <div className="animate-fade absolute inset-0 bg-brand-950/55 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`animate-toast relative flex max-h-[92vh] w-full ${w} flex-col rounded-t-[var(--radius-xl)] bg-surface shadow-[var(--shadow-3)] sm:rounded-[var(--radius-lg)]`}>
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-lg font-semibold">{title}</h2>
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`animate-toast relative flex max-h-[min(85dvh,640px)] w-full ${w} flex-col rounded-[var(--radius-lg)] bg-surface shadow-[var(--shadow-3)]`}>
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+          <h2 className="min-w-0 text-base font-semibold">{title}</h2>
           <IconButton label="বন্ধ করুন" onClick={onClose} data-close className="-mr-2"><X className="size-5" /></IconButton>
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        <div className="overflow-y-auto overscroll-contain px-4 py-3">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-4 py-2.5">{footer}</div>}
       </div>
     </div>
   )
+}
+
+/** Round customer photo; falls back to the first letter of the name. */
+export function Avatar({ name = '', src, size = 'md', className = '' }) {
+  const dim = { sm: 'size-8 text-xs', md: 'size-11 text-base', lg: 'size-14 text-lg' }[size]
+  const initial = (String(name).trim()[0] || '?').toUpperCase()
+  return src
+    ? <img src={src} alt="" loading="lazy" className={`${dim} shrink-0 rounded-full border border-line object-cover ${className}`} />
+    : <span aria-hidden className={`${dim} flex shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800 ${className}`}>{initial}</span>
 }
 
 /* ---------------- Commerce atoms ---------------- */

@@ -257,6 +257,7 @@ CREATE TABLE reviews (
   product_id INT UNSIGNED NOT NULL,
   user_id    INT UNSIGNED NULL,
   name       VARCHAR(120) NOT NULL,
+  photo      VARCHAR(500) NULL,
   rating     TINYINT UNSIGNED NOT NULL,
   comment    TEXT NOT NULL,
   status     ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',

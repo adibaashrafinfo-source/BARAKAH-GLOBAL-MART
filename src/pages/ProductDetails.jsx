@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Heart, Truck, Banknote, RefreshCcw, Check, Share2, PackageX, Star } from 'lucide-react'
+import { Heart, Truck, Banknote, RefreshCcw, Check, Share2, PackageX, Star, Camera } from 'lucide-react'
 import api from '../services/api'
 import { useApp } from '../context/AppContext'
-import { Alert, Badge, Breadcrumbs, Button, EmptyState, Price, QtyStepper, Rating, Seo, Skeleton, SweetnessMeter, Textarea } from '../components/ui'
+import { Alert, Avatar, Badge, Breadcrumbs, Button, EmptyState, Price, QtyStepper, Rating, Seo, Skeleton, SweetnessMeter, Textarea, Input } from '../components/ui'
 import { ProductGrid, BADGES } from '../components/product'
 import { ORIGINS, GRADES, TEXTURES, SIZES } from '../data/seed'
 import { taka, perKg, fmtDate, SITE_URL, productPricing } from '../services/format'
@@ -42,14 +42,23 @@ function ReviewForm({ productId, onDone }) {
   const { user, toast } = useApp()
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
-  const [name, setName] = useState('')
+  const [name, setName] = useState(user?.name || '')
+  const [photo, setPhoto] = useState('')
+  const [upBusy, setUpBusy] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  useEffect(() => { if (user?.name) setName((n) => n || user.name) }, [user])
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0]; e.target.value = ''
+    if (!file) return
+    setUpBusy(true); setErr('')
+    try { const r = await api.shop.uploadReviewPhoto(file); setPhoto(r.url) } catch (ex) { setErr(ex.message) } finally { setUpBusy(false) }
+  }
   const submit = async (e) => {
     e.preventDefault()
     if (!rating) return setErr('তারকা বেছে নিন')
     setBusy(true); setErr('')
-    try { await api.shop.review({ product_id: productId, rating, comment, name }); toast('রিভিউ জমা হয়েছে। যাচাইয়ের পর প্রকাশ করা হবে।'); setRating(0); setComment(''); onDone?.() }
+    try { await api.shop.review({ product_id: productId, rating, comment, name: name.trim(), photo }); toast('রিভিউ জমা হয়েছে। যাচাইয়ের পর নাম ও ছবিসহ প্রকাশ করা হবে।'); setRating(0); setComment(''); setPhoto(''); onDone?.() }
     catch (ex) { setErr(ex.message) } finally { setBusy(false) }
   }
   return (
@@ -67,13 +76,25 @@ function ReviewForm({ productId, onDone }) {
           ))}
         </div>
       </fieldset>
-      {!user && <input className="field mt-3" placeholder="আপনার নাম" value={name} onChange={(e) => setName(e.target.value)} aria-label="আপনার নাম" required />}
+      <Input className="mt-3" label="আপনার নাম" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoComplete="name" hint="রিভিউ প্রকাশ হলে এই নামটি দেখানো হবে" />
+      <div className="mt-3">
+        <p className="mb-1.5 text-sm font-medium">আপনার ছবি <span className="font-normal text-ink-subtle">(ঐচ্ছিক)</span></p>
+        <div className="flex items-center gap-3">
+          <Avatar name={name} src={photo} size="lg" />
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-line-strong px-3 text-sm font-medium focus-within:outline-2 focus-within:outline-brand-500 hover:border-brand-700">
+            <Camera className="size-4" aria-hidden />{upBusy ? 'আপলোড হচ্ছে…' : photo ? 'ছবি বদলান' : 'ছবি যোগ করুন'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={pickPhoto} disabled={upBusy} />
+          </label>
+          {photo && <button type="button" onClick={() => setPhoto('')} className="min-h-11 text-sm text-ink-muted underline">সরান</button>}
+        </div>
+      </div>
       <Textarea className="mt-3" label="মন্তব্য" value={comment} onChange={(e) => setComment(e.target.value)} required placeholder="স্বাদ, টাটকা ভাব, প্যাকিং, ডেলিভারি কেমন লাগলো?" />
       {err && <p className="mt-2 text-sm text-danger-600" role="alert">{err}</p>}
-      <Button type="submit" className="mt-4" loading={busy}>রিভিউ জমা দিন</Button>
+      <Button type="submit" className="mt-4" loading={busy} disabled={upBusy}>রিভিউ জমা দিন</Button>
     </form>
   )
 }
+
 
 export default function ProductDetails() {
   const { slug } = useParams()
@@ -224,9 +245,14 @@ export default function ProductDetails() {
                     <ul className="divide-y divide-line">
                       {data.reviews.map((r) => (
                         <li key={r.id} className="py-4 first:pt-0">
-                          <div className="flex items-center justify-between gap-2"><b>{r.name}</b><span className="text-sm text-ink-subtle">{fmtDate(r.created_at)}</span></div>
-                          <Rating value={r.rating} className="mt-1" />
-                          <p className="mt-2 text-ink-muted">{r.comment}</p>
+                          <div className="flex items-start gap-3">
+                            <Avatar name={r.name} src={r.photo} />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2"><b className="truncate">{r.name}</b><span className="shrink-0 text-sm text-ink-subtle">{fmtDate(r.created_at)}</span></div>
+                              <Rating value={r.rating} className="mt-0.5" />
+                              <p className="mt-2 text-ink-muted">{r.comment}</p>
+                            </div>
+                          </div>
                         </li>
                       ))}
                     </ul>

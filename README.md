@@ -34,7 +34,7 @@ src/            React app
   data/seed.js  Catalog used by demo mode AND to generate seed.sql
 server/api/     PHP REST API → upload to public_html/api
 server/uploads/ → public_html/uploads
-database/       schema.sql, seed.sql (production), demo-data.sql (sample reviews, testing only), clear-sales-data.sql (empties orders, customers, coupons, POs, suppliers), update-remove-jashore.sql (renames the deshi dates product on an existing live database)
+database/       schema.sql, seed.sql (production), demo-data.sql (sample reviews, testing only), clear-sales-data.sql (empties orders, customers, coupons, POs, suppliers), update-remove-jashore.sql (renames the deshi dates product on an existing live database), update-review-photo.sql (adds the customer photo column to `reviews` on an existing live database)
 scripts/        generate-sql.mjs, generate-sitemap.mjs, api-smoke-test.mjs
 docs/           PRD, design system, deployment guide (বাংলা), code review
 ```
@@ -50,3 +50,10 @@ docs/           PRD, design system, deployment guide (বাংলা), code rev
 ## Live admin login (after importing seed.sql)
 
 `admin@barakahglobalmart.com` / `Barakah@2026`. **Change this password right after the first login** (click your name at the top right of the admin panel).
+
+## Admin features added later
+
+- **Edit order** (Admin → Orders → open an order → *Edit order*): change quantities, add/remove products, customer phone/email, delivery address and zone, delivery charge, discount and note. Stock is adjusted automatically (and checked) and every change is written to the order timeline. Shipped orders keep their products fixed (contact, address and charges can still change); delivered, cancelled and returned orders are locked.
+- **Invoice** (`/invoice/<order id>`): a clean A4 page with **Print** and **Download PDF**. Customers open the same page from *My account → order → ইনভয়েস দেখুন*.
+- **Website content / CMS** (Admin → System → *Website content*, admin role): top-bar text and link, home hero image (desktop and phone), headline, supporting text, two call-to-action buttons, footer text, copyright line and social links (Facebook, Instagram, YouTube, TikTok, X, LinkedIn). Empty fields fall back to the built-in text. Stored in the existing `settings` table, so no extra migration.
+- **Reviews with photo**: customers can add their name and a photo (JPG/PNG/WEBP up to 2 MB, resized to 480 px on the server) when reviewing. Reviews stay hidden until an admin clicks *Publish*; then the name, photo and comment show on the product page and the home page. **Live database:** run `database/update-review-photo.sql` once (safe to re-run).

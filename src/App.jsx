@@ -8,6 +8,7 @@ import ProductDetails from './pages/ProductDetails'
 import { CartPage, Checkout, OrderSuccess, TrackOrder } from './pages/Checkout'
 import { About, Contact, FAQ, Page, NotFound } from './pages/Static'
 
+const Invoice = lazy(() => import('./pages/Invoice'))
 const acc = () => import('./pages/Account')
 const Login = lazy(() => acc().then((m) => ({ default: m.Login })))
 const Register = lazy(() => acc().then((m) => ({ default: m.Register })))
@@ -41,6 +42,7 @@ const Staff = L(inv, 'Staff')
 const Reviews = L(inv, 'Reviews')
 const Reports = L(inv, 'Reports')
 const SettingsPage = L(inv, 'SettingsPage')
+const ContentPage = lazy(() => import('./admin/ContentPage'))
 
 export default function App() {
   return (
@@ -71,6 +73,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>
+        <Route path="invoice/:id" element={<Invoice />} />
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
           <Route path="products" element={<Products />} />
@@ -87,6 +90,7 @@ export default function App() {
           <Route path="coupons" element={<Coupons />} />
           <Route path="reviews" element={<Reviews />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="content" element={<ContentPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="users" element={<Staff />} />
         </Route>

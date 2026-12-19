@@ -1,5 +1,6 @@
 // DEMO adapter — runs entirely in the browser (localStorage). Used on Vercel preview
 // when VITE_API_URL is not set. Mirrors the PHP API in server/api exactly.
+import { resizeImage } from './image'
 import * as seed from '../data/seed'
 import { shippingFee, couponDiscount, ADMIN_ROLES, orderNumber, normalizePhone } from './shared'
 
@@ -176,6 +177,92 @@ function setOrderStatus(id, status, note, user) {
   if (status === 'delivered' && o.payment_method === 'cod') o.payment_status = 'paid'
   o.updated_at = nowIso()
   o.history.push({ status, note: note || '', created_at: o.updated_at, user_name: user?.name })
+  save()
+  return clone(o)
+}
+
+/** Edit an open order (mirror of edit_order() in server/api/routes/admin.php). */
+function editOrder(id, b, user) {
+  const o = db.orders.find((o) => o.id === Number(id))
+  if (!o) throw new ApiError('অর্ডার পাওয়া যায়নি', 404)
+  if (!['pending', 'confirmed', 'processing', 'shipped'].includes(o.status)) throw new ApiError('ডেলিভারড, বাতিল বা রিটার্ন হওয়া অর্ডার এডিট করা যায় না', 422)
+  const locked = o.status === 'shipped'
+  const errors = {}
+  const name = String(b.customer_name ?? o.customer_name).trim()
+  const phone = normalizePhone(b.phone ?? o.phone)
+  const addr = String(b.address_line ?? o.address_line).trim()
+  const zone = b.shipping_zone ?? o.shipping_zone
+  const fee = b.shipping_fee !== undefined ? Number(b.shipping_fee) : o.shipping_fee
+  if (!name) errors.customer_name = 'নাম লিখুন'
+  if (!/^01[3-9]\d{8}$/.test(phone)) errors.phone = 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)'
+  if (!addr) errors.address_line = 'পূর্ণ ঠিকানা লিখুন'
+  if (!['inside', 'outside'].includes(zone)) errors.shipping_zone = 'ডেলিভারি এলাকা বেছে নিন'
+  if (!(fee >= 0 && fee <= 100000)) errors.shipping_fee = 'ডেলিভারি চার্জ সঠিক দিন'
+
+  const old = new Map(o.items.map((i) => [i.variant_id, i]))
+  const want = new Map()
+  if (Array.isArray(b.items)) {
+    for (const it of b.items) {
+      const vid = Number(it.variant_id); const qty = Math.floor(Number(it.qty))
+      if (!vid || !(qty >= 1) || qty > 9999) { errors.items = 'প্রতিটি পণ্যের পরিমাণ কমপক্ষে ১ হতে হবে'; break }
+      want.set(vid, (want.get(vid) || 0) + qty)
+    }
+  } else o.items.forEach((i) => want.set(i.variant_id, i.qty))
+  if (!want.size && !errors.items) errors.items = 'অর্ডারে কমপক্ষে একটি পণ্য রাখুন'
+  if (locked && !errors.items) {
+    const same = want.size === old.size && [...old].every(([vid, i]) => want.get(vid) === i.qty)
+    if (!same) throw new ApiError('শিপ হয়ে গেছে — পণ্য বা পরিমাণ বদলানো যাবে না', 422)
+  }
+  if (Object.keys(errors).length) throw new ApiError('ফর্মের তথ্য ঠিক করুন', 422, errors)
+
+  // stock checks first so a failure changes nothing
+  for (const [vid, qty] of want) {
+    const prev = old.get(vid)
+    const x = findVariant(vid)
+    if (prev) {
+      if (qty > prev.qty && x && x.v.stock < qty - prev.qty) throw new ApiError(`${prev.product_name} (${prev.variant_label}) — স্টকে আছে মাত্র ${x.v.stock}টি`, 409)
+    } else {
+      if (!x || !Number(x.p.is_active)) throw new ApiError('একটি পণ্য আর পাওয়া যাচ্ছে না', 409)
+      if (x.v.stock < qty) throw new ApiError(`${x.p.name} (${x.v.label}) — স্টকে আছে মাত্র ${x.v.stock}টি`, 409)
+    }
+  }
+  const log = []
+  const next = []
+  for (const [vid, qty] of want) {
+    const prev = old.get(vid)
+    if (prev) {
+      const d = qty - prev.qty
+      if (d !== 0) {
+        if (findVariant(vid)) move(vid, d > 0 ? 'sale' : 'return', -d, o.order_number, 'Order edited', user)
+        const p = db.products.find((p) => p.id === prev.product_id); if (p) p.sold_count = Math.max(0, p.sold_count + d)
+        log.push(`${prev.product_name} ${prev.qty}→${qty}`)
+      }
+      next.push({ ...prev, qty, line_total: prev.unit_price * qty })
+    } else {
+      const x = findVariant(vid)
+      move(vid, 'sale', -qty, o.order_number, 'Order edited', user)
+      x.p.sold_count += qty
+      next.push({ product_id: x.p.id, variant_id: x.v.id, product_name: x.p.name, variant_label: x.v.label, sku: x.v.sku, image: x.p.images[0], unit_price: Number(x.v.price), cost_price: Number(x.v.cost_price), qty, line_total: Number(x.v.price) * qty })
+      log.push(`+ ${x.p.name} ×${qty}`)
+    }
+  }
+  for (const [vid, i] of old) {
+    if (want.has(vid)) continue
+    if (findVariant(vid)) move(vid, 'return', i.qty, o.order_number, 'Order edited', user)
+    const p = db.products.find((p) => p.id === i.product_id); if (p) p.sold_count = Math.max(0, p.sold_count - i.qty)
+    log.push(`− ${i.product_name}`)
+  }
+  const subtotal = next.reduce((s, i) => s + i.line_total, 0)
+  let discount = b.discount !== undefined ? Number(b.discount) : o.discount
+  discount = Math.max(0, Math.min(discount || 0, subtotal))
+  if (fee !== o.shipping_fee) log.push(`ডেলিভারি ৳${o.shipping_fee}→৳${fee}`)
+  if (discount !== o.discount) log.push(`ছাড় ৳${o.discount}→৳${discount}`)
+  if (phone !== o.phone) log.push(`ফোন ${o.phone}→${phone}`)
+  const area = String(b.area ?? o.area ?? '').trim(); const city = String(b.city ?? o.city ?? '').trim()
+  if (addr !== o.address_line || area !== (o.area || '') || city !== (o.city || '') || zone !== o.shipping_zone) log.push('ঠিকানা/এলাকা বদলানো হয়েছে')
+  if (name !== o.customer_name) log.push('নাম বদলানো হয়েছে')
+  Object.assign(o, { customer_name: name, phone, email: String(b.email ?? o.email ?? '').trim(), shipping_zone: zone, city, area, address_line: addr, items: next, subtotal, discount, shipping_fee: fee, total: subtotal - discount + fee, notes: String(b.notes ?? o.notes ?? ''), updated_at: nowIso() })
+  if (log.length) o.history.push({ status: o.status, note: ('এডিট: ' + log.join('; ')).slice(0, 500), created_at: o.updated_at, user_name: user?.name })
   save()
   return clone(o)
 }
@@ -448,11 +535,16 @@ export const mockApi = {
       return clone(o)
     }),
     subscribe: (email) => call(() => { load(); if (!/^\S+@\S+\.\S+$/.test(email)) throw new ApiError('সঠিক ইমেইল দিন', 422); if (!db.newsletter.includes(email)) db.newsletter.push(email); save(); return { ok: true } }),
+    uploadReviewPhoto: (file) => new Promise((resolve, reject) => {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return reject(new ApiError('শুধু JPG, PNG বা WEBP ছবি দিন'))
+      if (file.size > 8 * 1024 * 1024) return reject(new ApiError('ছবির সাইজ অনেক বড়'))
+      resizeImage(file, 320, 0.8).then((url) => resolve({ url }), () => reject(new ApiError('ছবি পড়া যায়নি')))
+    }),
     review: (data) => call(() => {
       load()
       const u = currentUser()
       if (!data.rating || !data.comment?.trim()) throw new ApiError('রেটিং ও মন্তব্য দিন', 422)
-      const r = { id: nextId(db.reviews), product_id: Number(data.product_id), user_id: u?.id || null, name: u?.name || data.name || 'গ্রাহক', rating: Number(data.rating), comment: data.comment.trim(), status: 'pending', created_at: nowIso() }
+      const r = { id: nextId(db.reviews), product_id: Number(data.product_id), user_id: u?.id || null, name: (data.name || '').trim() || u?.name || 'গ্রাহক', photo: data.photo || null, rating: Number(data.rating), comment: data.comment.trim(), status: 'pending', created_at: nowIso() }
       db.reviews.push(r); save(); return r
     }),
     contact: (data) => call(() => { load(); if (!data.name || !data.message) throw new ApiError('নাম ও বার্তা লিখুন', 422); db.messages.push({ ...data, id: nextId(db.messages), created_at: nowIso() }); save(); return { ok: true } }),
@@ -495,6 +587,7 @@ export const mockApi = {
     update: (resource, id, data) => call(() => adminSave(resource, id, data, requireAdmin())),
     remove: (resource, id) => call(() => { const u = requireAdmin(); if (resource === 'users' && Number(id) === u.id) throw new ApiError('নিজের অ্যাকাউন্ট ডিলিট করা যাবে না', 422); if (['orders', 'customers'].includes(resource) && u.role !== 'admin') throw new ApiError('শুধু অ্যাডমিন ডিলিট করতে পারেন', 403); if (resource === 'products' && u.role === 'staff') throw new ApiError('অনুমতি নেই', 403); return adminRemove(resource, id) }),
     updateOrderStatus: (id, { status, note }) => call(() => setOrderStatus(id, status, note, requireAdmin())),
+    editOrder: (id, data) => call(() => editOrder(id, data, requireAdmin())),
     updateOrderPayment: (id, data) => call(() => { requireAdmin(); const o = db.orders.find((o) => o.id === Number(id)); Object.assign(o, { payment_status: data.payment_status, transaction_id: data.transaction_id ?? o.transaction_id, updated_at: nowIso() }); save(); return clone(o) }),
     inventory: (params = {}) => call(() => {
       requireAdmin()
@@ -540,7 +633,7 @@ export const mockApi = {
     upload: (file) => new Promise((resolve, reject) => {
       if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return reject(new ApiError('শুধু JPG, PNG, WEBP ছবি দিন'))
       if (file.size > 3 * 1024 * 1024) return reject(new ApiError('ছবির সাইজ ৩MB এর কম হতে হবে'))
-      const fr = new FileReader(); fr.onload = () => resolve({ url: fr.result }); fr.onerror = () => reject(new ApiError('ফাইল পড়া যায়নি')); fr.readAsDataURL(file)
+      resizeImage(file, 1600, 0.85).then((url) => resolve({ url }), () => reject(new ApiError('ফাইল পড়া যায়নি')))   // downscaled so it fits localStorage
     }),
     resetDemo: () => call(() => { db = initDb(); save(); return { ok: true } }),
   },

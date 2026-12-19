@@ -1,0 +1,44 @@
+// Editable storefront content ("CMS"). Everything lives in the settings table; an empty value falls back to the
+// default below, so the site always looks complete even before the owner edits anything.
+export const CMS_DEFAULTS = {
+  announcement: '৩,০০০ টাকার বেশি অর্ডারে সারা দেশে ফ্রি ডেলিভারি',
+  announcement_link: '',
+  topbar_phone_label: 'অর্ডার করতে কল',
+  hero_image: '/images/hero.webp',
+  hero_image_mobile: '/images/hero-sm.webp',
+  hero_eyebrow: 'Shop Halal, Live Blessed',
+  hero_title: 'খাঁটি খেজুর, ঘরে বসেই অর্ডার করুন',
+  hero_text: '১৫ জাতের দেশি ও বিদেশি খেজুর, হাতে বাছাই করে ফুড-গ্রেড প্যাকে। ঢাকায় ২৪–৪৮ ঘণ্টায়, সারা দেশে ক্যাশ অন ডেলিভারি।',
+  hero_cta1_label: 'খেজুর বেছে নিন',
+  hero_cta1_link: '/shop',
+  hero_cta2_label: 'গিফট বক্স দেখুন',
+  hero_cta2_link: '/category/gift-box',
+  footer_about: 'বাছাই করা দেশি ও বিদেশি খেজুর, যত্নে প্যাক করে আপনার দরজায়।',
+  footer_news_title: 'নতুন লট ও অফারের খবর',
+  footer_news_text: 'নতুন চালান এলে ও রমজান অফার শুরু হলে ইমেইলে জানাবো। মাসে ২টির বেশি নয়।',
+  footer_copyright: 'Barakah Global Mart. Shop Halal, Live Blessed.',
+}
+
+export const SOCIALS = [
+  { key: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/yourpage' },
+  { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/yourpage' },
+  { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@yourchannel' },
+  { key: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@yourpage' },
+  { key: 'twitter', label: 'X (Twitter)', placeholder: 'https://x.com/yourpage' },
+  { key: 'linkedin', label: 'LinkedIn', placeholder: 'https://linkedin.com/company/yourpage' },
+]
+
+/** Settings merged over the defaults (blank = default). */
+export function cms(settings = {}) {
+  const out = {}
+  for (const k of Object.keys(CMS_DEFAULTS)) { const v = settings[k]; out[k] = v == null || String(v).trim() === '' ? CMS_DEFAULTS[k] : String(v).trim() }
+  if (!String(settings.hero_image_mobile || '').trim() && String(settings.hero_image || '').trim()) out.hero_image_mobile = out.hero_image   // one custom image serves both sizes
+  return out
+}
+
+/** Only http(s) and site-relative links are rendered; anything else (javascript:, data:) is dropped. */
+export function safeHref(v) { const s = String(v || '').trim(); return /^(https?:\/\/|\/(?!\/))/i.test(s) ? s : '' }
+export const isExternal = (href) => /^https?:\/\//i.test(href)
+
+/** Social links that have a valid URL, in display order. */
+export function socialLinks(settings = {}) { return SOCIALS.map((s) => ({ ...s, href: safeHref(settings[s.key]) })).filter((s) => s.href) }

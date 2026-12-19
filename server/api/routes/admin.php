@@ -24,8 +24,16 @@ function admin_routes(string $m, array $s): void {
         if ($m === 'GET') { require_admin(); json(settings_all()); }
         if ($m === 'PUT') {
             require_admin('admin');
-            $allowed = ['store_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'address_en', 'shipping_inside_dhaka', 'shipping_outside_dhaka', 'free_shipping_min', 'bkash_number', 'nagad_number', 'cod_enabled', 'bkash_enabled', 'nagad_enabled', 'low_stock_default', 'facebook', 'announcement'];
-            foreach (pick(body(), $allowed) as $k => $v) q('INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)', [$k, (string) $v]);
+            $allowed = ['store_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'address_en', 'shipping_inside_dhaka', 'shipping_outside_dhaka', 'free_shipping_min', 'bkash_number', 'nagad_number', 'cod_enabled', 'bkash_enabled', 'nagad_enabled', 'low_stock_default', 'facebook', 'announcement',
+                'announcement_link', 'topbar_phone_label', 'hero_image', 'hero_image_mobile', 'hero_eyebrow', 'hero_title', 'hero_text', 'hero_cta1_label', 'hero_cta1_link', 'hero_cta2_label', 'hero_cta2_link',
+                'footer_about', 'footer_news_title', 'footer_news_text', 'footer_copyright', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
+            $linkKeys = ['announcement_link', 'hero_image', 'hero_image_mobile', 'hero_cta1_link', 'hero_cta2_link', 'facebook', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
+            $in = pick(body(), $allowed);
+            foreach ($in as $k => $v) {
+                if (in_array($k, $linkKeys, true) && trim((string) $v) !== '' && !preg_match('#^(https?://|/)#i', trim((string) $v))) throw new ApiError("লিংক http:// বা https:// দিয়ে শুরু হতে হবে ($k)", 422);
+                if (strlen((string) $v) > 2000) throw new ApiError("লেখা অনেক বড় ($k)", 422);
+            }
+            foreach ($in as $k => $v) q('INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)', [$k, trim((string) $v)]);
             json(settings_all());
         }
     }
@@ -75,6 +83,8 @@ function admin_routes(string $m, array $s): void {
         }
         if ($m === 'GET' && $id) { $o = load_order($id); if (!$o) throw new ApiError('অর্ডার পাওয়া যায়নি', 404); json($o); }
         if ($m === 'POST' && $id && $act === 'status') json(set_order_status($id, body()['status'] ?? '', (string) (body()['note'] ?? ''), $u));
+        // Edit an order: contact, address, delivery fee, discount and item quantities (stock follows every change).
+        if ($m === 'PUT' && $id && !$act) json(edit_order($id, body(), require_admin('manager')));
         if ($m === 'POST' && $id && $act === 'payment') {
             $b = body();
             if (!in_array($b['payment_status'] ?? '', ['paid', 'unpaid', 'refunded'], true)) throw new ApiError('Invalid payment status', 422);
@@ -268,6 +278,104 @@ function set_order_status(int $id, string $status, string $note, array $u): arra
         insert('order_status_history', ['order_id' => $id, 'status' => $status, 'note' => mb_substr($note, 0, 500), 'user_id' => $u['id'], 'created_at' => now()]);
         $pdo->commit();
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
+    return load_order($id);
+}
+
+/**
+ * Edit an open order. pending/confirmed/processing: everything. shipped: contact, address, delivery and discount only
+ * (the dates already left the warehouse, so quantities are locked). Delivered / cancelled / returned: read-only.
+ * Quantity changes move stock (sale/return) and sold_count, and every edit is written to the order timeline.
+ */
+function edit_order(int $id, array $b, array $u): array {
+    $pdo = db(); $pdo->beginTransaction();
+    try {
+        $o = one('SELECT * FROM orders WHERE id = ? FOR UPDATE', [$id]);
+        if (!$o) throw new ApiError('অর্ডার পাওয়া যায়নি', 404);
+        if (!in_array($o['status'], ['pending', 'confirmed', 'processing', 'shipped'], true)) throw new ApiError('ডেলিভারড, বাতিল বা রিটার্ন হওয়া অর্ডার এডিট করা যায় না', 422);
+        $locked = $o['status'] === 'shipped';
+
+        $e = [];
+        $name = trim((string) ($b['customer_name'] ?? $o['customer_name']));
+        $phone = normalize_phone($b['phone'] ?? $o['phone']);
+        $addr = trim((string) ($b['address_line'] ?? $o['address_line']));
+        $zone = $b['shipping_zone'] ?? $o['shipping_zone'];
+        $fee = array_key_exists('shipping_fee', $b) ? (float) $b['shipping_fee'] : (float) $o['shipping_fee'];
+        if ($name === '') $e['customer_name'] = 'নাম লিখুন';
+        if (!valid_phone($phone)) $e['phone'] = 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)';
+        if ($addr === '') $e['address_line'] = 'পূর্ণ ঠিকানা লিখুন';
+        if (!in_array($zone, ['inside', 'outside'], true)) $e['shipping_zone'] = 'ডেলিভারি এলাকা বেছে নিন';
+        if ($fee < 0 || $fee > 100000) $e['shipping_fee'] = 'ডেলিভারি চার্জ সঠিক দিন';
+
+        // quantities wanted: variant_id => qty
+        $old = [];
+        foreach (all('SELECT * FROM order_items WHERE order_id = ?', [$id]) as $i) $old[(int) $i['variant_id']] = $i;
+        $want = [];
+        if (isset($b['items']) && is_array($b['items'])) {
+            foreach ($b['items'] as $it) {
+                $vid = (int) ($it['variant_id'] ?? 0); $qty = (int) ($it['qty'] ?? 0);
+                if ($vid <= 0 || $qty < 1 || $qty > 9999) { $e['items'] = 'প্রতিটি পণ্যের পরিমাণ কমপক্ষে ১ হতে হবে'; break; }
+                $want[$vid] = ($want[$vid] ?? 0) + $qty;
+            }
+        } else { foreach ($old as $vid => $i) $want[$vid] = (int) $i['qty']; }
+        if (!$want && !isset($e['items'])) $e['items'] = 'অর্ডারে কমপক্ষে একটি পণ্য রাখুন';
+        if ($locked && !isset($e['items'])) {
+            $same = count($want) === count($old);
+            foreach ($old as $vid => $i) if (($want[$vid] ?? -1) !== (int) $i['qty']) $same = false;
+            if (!$same) throw new ApiError('শিপ হয়ে গেছে — পণ্য বা পরিমাণ বদলানো যাবে না', 422);
+        }
+        if ($e) throw new ApiError('ফর্মের তথ্য ঠিক করুন', 422, $e);
+
+        $ref = $o['order_number']; $log = [];
+        foreach ($want as $vid => $qty) {
+            if (isset($old[$vid])) {
+                $d = $qty - (int) $old[$vid]['qty'];
+                if ($d === 0) continue;
+                if ($vid && one('SELECT 1 FROM product_variants WHERE id = ?', [$vid])) {
+                    if ($d > 0) {
+                        $st = (int) val('SELECT stock FROM product_variants WHERE id = ? FOR UPDATE', [$vid]);
+                        if ($st < $d) throw new ApiError("{$old[$vid]['product_name']} ({$old[$vid]['variant_label']}) — স্টকে আছে মাত্র {$st}টি", 409);
+                    }
+                    stock_move($vid, $d > 0 ? 'sale' : 'return', -$d, $ref, 'Order edited', $u);
+                }
+                q('UPDATE order_items SET qty = ?, line_total = unit_price * ? WHERE id = ?', [$qty, $qty, $old[$vid]['id']]);
+                if ($old[$vid]['product_id']) q('UPDATE products SET sold_count = GREATEST(sold_count + ?, 0) WHERE id = ?', [$d, $old[$vid]['product_id']]);
+                $log[] = "{$old[$vid]['product_name']} {$old[$vid]['qty']}→{$qty}";
+            } else {
+                $v = one('SELECT v.*, p.name AS pname, p.images, p.is_active AS p_active FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id = ? FOR UPDATE', [$vid]);
+                if (!$v || !(int) $v['p_active'] || !(int) $v['is_active']) throw new ApiError('একটি পণ্য আর পাওয়া যাচ্ছে না', 409);
+                if ((int) $v['stock'] < $qty) throw new ApiError("{$v['pname']} ({$v['label']}) — স্টকে আছে মাত্র {$v['stock']}টি", 409);
+                insert('order_items', ['order_id' => $id, 'product_id' => (int) $v['product_id'], 'variant_id' => $vid, 'product_name' => $v['pname'], 'variant_label' => $v['label'], 'sku' => $v['sku'], 'image' => (json_decode($v['images'] ?: '[]', true)[0] ?? null), 'unit_price' => (float) $v['price'], 'cost_price' => (float) $v['cost_price'], 'qty' => $qty, 'line_total' => (float) $v['price'] * $qty]);
+                stock_move($vid, 'sale', -$qty, $ref, 'Order edited', $u);
+                q('UPDATE products SET sold_count = sold_count + ? WHERE id = ?', [$qty, $v['product_id']]);
+                $log[] = "+ {$v['pname']} ×{$qty}";
+            }
+        }
+        foreach ($old as $vid => $i) {
+            if (isset($want[$vid])) continue;
+            if ($vid && one('SELECT 1 FROM product_variants WHERE id = ?', [$vid])) stock_move($vid, 'return', (int) $i['qty'], $ref, 'Order edited', $u);
+            if ($i['product_id']) q('UPDATE products SET sold_count = GREATEST(sold_count - ?, 0) WHERE id = ?', [(int) $i['qty'], $i['product_id']]);
+            q('DELETE FROM order_items WHERE id = ?', [$i['id']]);
+            $log[] = "− {$i['product_name']}";
+        }
+
+        $subtotal = (float) val('SELECT COALESCE(SUM(line_total),0) FROM order_items WHERE order_id = ?', [$id]);
+        $discount = array_key_exists('discount', $b) ? (float) $b['discount'] : (float) $o['discount'];
+        $discount = max(0, min($discount, $subtotal));
+        if ($fee != (float) $o['shipping_fee']) $log[] = 'ডেলিভারি ৳' . (float) $o['shipping_fee'] . '→৳' . $fee;
+        if ($discount != (float) $o['discount']) $log[] = 'ছাড় ৳' . (float) $o['discount'] . '→৳' . $discount;
+        if ($phone !== $o['phone']) $log[] = 'ফোন ' . $o['phone'] . '→' . $phone;
+        if ($addr !== $o['address_line'] || trim((string) ($b['area'] ?? $o['area'])) !== (string) $o['area'] || trim((string) ($b['city'] ?? $o['city'])) !== (string) $o['city'] || $zone !== $o['shipping_zone']) $log[] = 'ঠিকানা/এলাকা বদলানো হয়েছে';
+        if ($name !== $o['customer_name']) $log[] = 'নাম বদলানো হয়েছে';
+
+        update('orders', $id, [
+            'customer_name' => mb_substr($name, 0, 120), 'phone' => $phone, 'email' => trim((string) ($b['email'] ?? $o['email'])) ?: null,
+            'shipping_zone' => $zone, 'city' => mb_substr(trim((string) ($b['city'] ?? $o['city'])), 0, 80), 'area' => mb_substr(trim((string) ($b['area'] ?? $o['area'])), 0, 120), 'address_line' => mb_substr($addr, 0, 500),
+            'subtotal' => $subtotal, 'discount' => $discount, 'shipping_fee' => $fee, 'total' => $subtotal - $discount + $fee,
+            'notes' => mb_substr((string) ($b['notes'] ?? $o['notes']), 0, 1000), 'updated_at' => now(),
+        ]);
+        if ($log) insert('order_status_history', ['order_id' => $id, 'status' => $o['status'], 'note' => mb_substr('এডিট: ' . implode('; ', $log), 0, 500), 'user_id' => $u['id'], 'created_at' => now()]);
+        $pdo->commit();
+    } catch (Throwable $ex) { $pdo->rollBack(); throw $ex; }
     return load_order($id);
 }
 

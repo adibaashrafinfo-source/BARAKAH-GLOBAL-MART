@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Boxes, AlertTriangle, PackageX, Wallet, Plus, Trash2, PackageCheck, Download, Check, X, RotateCcw } from 'lucide-react'
 import api, { isDemo } from '../services/api'
 import { useApp } from '../context/AppContext'
-import { Alert, Badge, Button, Checkbox, Input, Modal, Select, Spinner, Textarea, Rating } from '../components/ui'
+import { Alert, Badge, Button, Checkbox, Input, Modal, Select, Spinner, Textarea, Rating, Avatar } from '../components/ui'
 import { PageHead, Card, StatCard, BarChart, HBars, DataTable, Pager, SearchInput, useList, CrudPage, ActiveBadge, downloadCsv, ImageField } from './kit'
 import { StockBadge } from './SalesPages'
 import { taka, fmtDate } from '../services/format'
@@ -276,12 +276,12 @@ export function Reviews() {
   const del = async (r) => { await api.admin.remove('reviews', r.id); toast('Review deleted', 'info'); reload() }
   return (
     <div>
-      <PageHead title="Reviews" sub="Approve reviews before they appear on product pages" />
+      <PageHead title="Reviews" sub="Approving a review publishes the customer’s name, photo and comment on the product page and home page" />
       <div className="mb-3 flex gap-1">{[['pending', 'Pending'], ['approved', 'Published'], ['rejected', 'Hidden'], ['', 'All']].map(([k, l]) => <button key={k} onClick={() => set('status', k)} className={`min-h-9 rounded-full px-3.5 text-sm font-medium ${(params.status || '') === k ? 'bg-brand-800 text-white' : 'bg-surface text-ink-muted hover:text-ink'}`}>{l}</button>)}</div>
       <Card>
         <DataTable loading={loading} rows={data.items} empty="No reviews here" columns={[
           { key: 'product_name', label: 'Product', render: (r) => <b>{r.product_name}</b> },
-          { key: 'name', label: 'Customer' },
+          { key: 'name', label: 'Customer', render: (r) => <span className="flex items-center gap-2.5"><Avatar name={r.name} src={r.photo} size="sm" /><span><b>{r.name}</b>{r.user_id ? <span className="block text-xs text-ink-subtle">Registered customer</span> : <span className="block text-xs text-ink-subtle">Guest</span>}</span></span> },
           { key: 'rating', label: 'Rating', render: (r) => <Rating value={r.rating} /> },
           { key: 'comment', label: 'Comment', className: 'max-w-md', render: (r) => <span className="text-ink-muted">{r.comment}</span> },
           { key: 'created_at', label: 'Date', render: (r) => fmtDate(r.created_at) },

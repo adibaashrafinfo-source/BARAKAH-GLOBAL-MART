@@ -6,6 +6,8 @@ import { useApp } from '../context/AppContext'
 import { Button, IconButton, Logo, QtyStepper } from './ui'
 import api, { isDemo } from '../services/api'
 import { taka } from '../services/format'
+import { cms, safeHref, socialLinks } from '../services/cms'
+import { SocialIcon } from './social'
 
 function SearchBox({ onDone, autoFocus }) {
   const [q, setQ] = useState('')
@@ -61,6 +63,7 @@ function SearchBox({ onDone, autoFocus }) {
 
 function Header() {
   const { cartCount, setCartOpen, wishlist, user, categories, settings, theme, toggleTheme } = useApp()
+  const c = cms(settings); const bar = safeHref(c.announcement_link)
   const [menu, setMenu] = useState(false)
   const scrolled = useScrolled()
   const loc = useLocation()
@@ -71,8 +74,8 @@ function Header() {
     <header className={`sticky top-0 z-40 bg-surface/95 backdrop-blur transition-shadow duration-300 supports-[backdrop-filter]:bg-surface/85 ${scrolled ? 'shadow-[var(--shadow-2)]' : ''}`}>
       <div className="on-dark bg-brand-900 text-white">
         <div className="container-x flex h-9 items-center justify-between gap-4 text-[13px]">
-          <p className="flex items-center gap-2 truncate"><Truck className="size-4 shrink-0 text-brand-300" aria-hidden />{settings.announcement}</p>
-          <a href={`tel:${settings.phone?.replace(/\s|-/g, '')}`} className="hidden shrink-0 items-center gap-1.5 hover:underline sm:flex"><Phone className="size-3.5" aria-hidden />অর্ডার করতে কল: {settings.phone}</a>
+          {(() => { const msg = <><Truck className="size-4 shrink-0 text-brand-300" aria-hidden /><span className="truncate">{c.announcement}</span></>; return bar ? (/^https?:/i.test(bar) ? <a href={bar} className="flex min-w-0 items-center gap-2 hover:underline">{msg}</a> : <Link to={bar} className="flex min-w-0 items-center gap-2 hover:underline">{msg}</Link>) : <p className="flex min-w-0 items-center gap-2">{msg}</p> })()}
+          <a href={`tel:${settings.phone?.replace(/\s|-/g, '')}`} className="hidden shrink-0 items-center gap-1.5 hover:underline sm:flex"><Phone className="size-3.5" aria-hidden />{c.topbar_phone_label}: {settings.phone}</a>
         </div>
       </div>
       <div className="border-b border-line">
@@ -191,6 +194,7 @@ function CartDrawer() {
 
 function Footer() {
   const { settings, categories } = useApp()
+  const c = cms(settings); const socials = socialLinks(settings)
   const [email, setEmail] = useState('')
   const [state, setState] = useState('idle')
   const subscribe = async (e) => {
@@ -202,7 +206,12 @@ function Footer() {
       <div className="container-x grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
         <div>
           <div className="inline-block rounded-[var(--radius-md)] bg-white px-3 py-2"><Logo className="h-12" /></div>
-          <p className="mt-4 max-w-xs text-brand-200">বাছাই করা দেশি ও বিদেশি খেজুর, যত্নে প্যাক করে আপনার দরজায়।</p>
+          <p className="mt-4 max-w-xs text-brand-200">{c.footer_about}</p>
+          {socials.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label="সোশ্যাল মিডিয়া">
+              {socials.map((x) => <li key={x.key}><a href={x.href} target="_blank" rel="noopener noreferrer" aria-label={x.label} title={x.label} className="flex size-11 items-center justify-center rounded-full border border-brand-800 text-brand-100 transition-colors hover:border-brand-400 hover:bg-brand-900 hover:text-white"><SocialIcon name={x.key} /></a></li>)}
+            </ul>
+          )}
           <ul className="mt-5 space-y-2.5 text-[15px]">
             <li className="flex gap-2.5"><MapPin className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.address} ({settings.address_en})</li>
             <li><a href={`tel:${settings.phone?.replace(/\s|-/g, '')}`} className="flex min-h-11 items-center gap-2.5 hover:text-white"><Phone className="mt-1 size-4 shrink-0 text-brand-400" aria-hidden />{settings.phone}</a></li>
@@ -230,8 +239,8 @@ function Footer() {
           </ul>
         </div>
         <div>
-          <h2 className="mb-2 font-semibold text-white">নতুন লট ও অফারের খবর</h2>
-          <p className="mb-4 text-[15px] text-brand-200">নতুন চালান এলে ও রমজান অফার শুরু হলে ইমেইলে জানাবো। মাসে ২টির বেশি নয়।</p>
+          <h2 className="mb-2 font-semibold text-white">{c.footer_news_title}</h2>
+          <p className="mb-4 text-[15px] text-brand-200">{c.footer_news_text}</p>
           <form onSubmit={subscribe} className="flex gap-2">
             <label htmlFor="nl-email" className="sr-only">ইমেইল</label>
             <input id="nl-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="আপনার ইমেইল" className="h-11 min-w-0 flex-1 rounded-[var(--radius-md)] border border-brand-800 bg-brand-900 px-3 text-white placeholder:text-brand-300 focus:border-brand-400 focus:outline-none" />
@@ -246,7 +255,7 @@ function Footer() {
       </div>
       <div className="border-t border-brand-900">
         <div className="container-x flex flex-col gap-2 py-5 text-sm text-brand-300 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Barakah Global Mart. Shop Halal, Live Blessed.</p>
+          <p>© {new Date().getFullYear()} {c.footer_copyright}</p>
           {isDemo && <p className="rounded-full bg-brand-900 px-3 py-1 text-xs">ডেমো মোড — ডেটা শুধু এই ব্রাউজারে সেভ হচ্ছে</p>}
         </div>
       </div>

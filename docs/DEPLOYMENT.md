@@ -191,3 +191,12 @@ node scripts/generate-sql.mjs "$(php -r 'echo password_hash("YourAdminPassword",
 ```
 
 লোকালে PHP API চালাতে MySQL লাগবে, তারপর `server/api/config.php` বানিয়ে `php -S`-এর জন্য একটি router ব্যবহার করুন। সহজ উপায় হলো XAMPP/Laragon দিয়ে cPanel-এর মতো `public_html` কাঠামো সাজানো।
+
+## Upgrading an existing live database
+
+Run these once in phpMyAdmin → SQL (each is safe to re-run):
+
+1. `database/update-remove-jashore.sql` — renames the deshi dates product (if not already done).
+2. `database/update-review-photo.sql` — adds `reviews.photo` (customer photo on reviews).
+
+Review photos are saved in `uploads/reviews/YYYY/MM/` next to the other uploads, so that folder must be writable (755) like `uploads/`. Website-content (CMS) edits need no migration.

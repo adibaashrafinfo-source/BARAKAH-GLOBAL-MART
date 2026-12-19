@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { ShieldCheck, Truck, RefreshCcw, PackageCheck, Star, ChevronDown, Banknote } from 'lucide-react'
 import api from '../services/api'
 import { useApp } from '../context/AppContext'
-import { Button, Seo } from '../components/ui'
+import { Avatar, Button, Seo } from '../components/ui'
 import { ProductGrid, ProductCard, SectionHead } from '../components/product'
 import { faqs, ORIGINS } from '../data/seed'
 import { SITE_URL } from '../services/format'
+import { cms, safeHref } from '../services/cms'
 import { useHeroParallax } from '../components/motion'
 
 const TEXTURE_STOPS = [
@@ -53,8 +54,18 @@ function TextureSpectrum({ products }) {
   )
 }
 
+// Hero call-to-action: internal paths use the router, full URLs open normally. Invalid links render nothing.
+function HeroButton({ to, children, ...rest }) {
+  const href = safeHref(to)
+  if (!href) return null
+  return /^https?:/i.test(href)
+    ? <Button as="a" href={href} size="lg" {...rest}>{children}</Button>
+    : <Button as={Link} to={href} size="lg" {...rest}>{children}</Button>
+}
+
 export default function Home() {
   const { categories, settings } = useApp()
+  const c = useMemo(() => cms(settings), [settings])
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [reviews, setReviews] = useState([])
@@ -84,18 +95,18 @@ export default function Home() {
       {/* HERO */}
       <section ref={heroRef} className="on-dark relative isolate overflow-hidden bg-brand-950">
         <picture>
-          <source media="(max-width: 767px)" srcSet="/images/hero-sm.webp" />
-          <img src="/images/hero.webp" alt="কাঠের বাটিতে আজওয়া, মেডজুল ও সুক্কারি খেজুর, পাশে খেজুর গাছের পাতা" fetchpriority="high" width="1536" height="1024" ref={heroImg} className="hero-media absolute inset-0 -z-10 size-full object-cover object-[70%_center] md:object-center" />
+          <source media="(max-width: 767px)" srcSet={c.hero_image_mobile} />
+          <img src={c.hero_image} alt="" fetchpriority="high" width="1536" height="1024" ref={heroImg} className="hero-media absolute inset-0 -z-10 size-full object-cover object-[70%_center] md:object-center" />
         </picture>
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/70 to-brand-950/10 md:bg-gradient-to-r md:from-brand-950/95 md:via-brand-950/60 md:to-transparent" aria-hidden />
         <div className="container-x flex min-h-[560px] items-end pb-12 pt-40 md:min-h-[600px] md:items-center md:py-20 lg:min-h-[640px]">
           <div ref={heroCopy} className="hero-rise max-w-xl text-white">
-            <p className="mb-4 text-brand-200">Shop Halal, Live Blessed</p>
-            <h1 className="text-[2.15rem] font-bold leading-[1.18] sm:text-5xl lg:text-[3.6rem] lg:leading-[1.12]">খাঁটি খেজুর, ঘরে বসেই অর্ডার করুন</h1>
-            <p className="mt-5 max-w-md text-lg text-brand-100">১৫ জাতের দেশি ও বিদেশি খেজুর, হাতে বাছাই করে ফুড-গ্রেড প্যাকে। ঢাকায় ২৪–৪৮ ঘণ্টায়, সারা দেশে ক্যাশ অন ডেলিভারি।</p>
+            <p className="mb-4 text-brand-200">{c.hero_eyebrow}</p>
+            <h1 className="text-[2.15rem] font-bold leading-[1.18] sm:text-5xl lg:text-[3.6rem] lg:leading-[1.12]">{c.hero_title}</h1>
+            <p className="mt-5 max-w-md text-lg text-brand-100">{c.hero_text}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button as={Link} to="/shop" variant="white" size="lg">খেজুর বেছে নিন</Button>
-              <Button as={Link} to="/category/gift-box" size="lg" className="border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20">গিফট বক্স দেখুন</Button>
+              <HeroButton to={c.hero_cta1_link} variant="white">{c.hero_cta1_label}</HeroButton>
+              <HeroButton to={c.hero_cta2_link} className="border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20">{c.hero_cta2_label}</HeroButton>
             </div>
           </div>
         </div>
@@ -201,7 +212,10 @@ export default function Home() {
                 <figure key={t.id} className="flex flex-col rounded-[var(--radius-lg)] bg-surface p-6">
                   <div className="flex gap-0.5" role="img" aria-label={`${t.rating} তারকা`}>{Array.from({ length: t.rating }).map((_, i) => <Star key={i} className="size-4 fill-gold-500 text-gold-500" aria-hidden />)}</div>
                   <blockquote className="mt-3 flex-1 text-[1.05rem] leading-relaxed">“{t.comment}”</blockquote>
-                  <figcaption className="mt-4 text-sm"><b>{t.name}</b>{t.product_name && <> <span className="text-ink-subtle">/</span> <Link to={`/product/${t.product_slug}`} className="text-ink-subtle hover:text-link hover:underline">{t.product_name}</Link></>}</figcaption>
+                  <figcaption className="mt-4 flex items-center gap-3 text-sm">
+                    <Avatar name={t.name} src={t.photo} />
+                    <span className="min-w-0"><b className="block truncate">{t.name}</b>{t.product_name && <Link to={`/product/${t.product_slug}`} className="block truncate text-ink-subtle hover:text-link hover:underline">{t.product_name}</Link>}</span>
+                  </figcaption>
                 </figure>
               ))}
             </div>

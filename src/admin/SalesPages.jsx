@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Banknote, ShoppingCart, Users, AlertTriangle, Clock, TrendingUp, Plus, Trash2, Printer, ArrowUp, ArrowDown, ExternalLink, Download } from 'lucide-react'
+import { Banknote, ShoppingCart, Users, AlertTriangle, Clock, TrendingUp, Plus, Trash2, Printer, ArrowUp, ArrowDown, ExternalLink, Download, Pencil } from 'lucide-react'
 import api from '../services/api'
 import { useApp } from '../context/AppContext'
 import { Alert, Badge, Button, Checkbox, Input, Modal, Select, Spinner, Textarea } from '../components/ui'
 import { PageHead, Card, StatCard, BarChart, HBars, DataTable, Pager, SearchInput, useList, ActiveBadge, downloadCsv, RowActions, DeleteDialog } from './kit'
 import { OrderQuickView, ProductQuickView, CustomerQuickView } from './QuickViews'
+import { OrderEditModal, EDITABLE } from './OrderEdit'
 import { STATUS_COLOR } from '../pages/Account'
 import { taka, fmtDate } from '../services/format'
 import { ORDER_STATUSES, PAYMENT_METHODS, ORIGINS, GRADES, TEXTURES, SIZES } from '../data/seed'
@@ -269,6 +270,7 @@ export function OrderDetail() {
   const [status, setStatus] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(false)
   useEffect(() => { api.admin.get('orders', id).then((x) => { setO(x); setStatus(x.status) }) }, [id])
   if (!o) return <Spinner />
   const saveStatus = async () => {
@@ -278,9 +280,8 @@ export function OrderDetail() {
   const togglePaid = async () => { const x = await api.admin.updateOrderPayment(id, { payment_status: o.payment_status === 'paid' ? 'unpaid' : 'paid' }); setO(x); toast('Payment updated') }
   return (
     <div>
-      <div className="no-print"><PageHead title={o.order_number} sub={fmtDate(o.created_at, true)} actions={<><Button variant="secondary" as={Link} to="/admin/orders">Back</Button><Button variant="secondary" onClick={() => window.print()}><Printer className="size-4" />Print invoice</Button></>} /></div>
-      {/* printable invoice header */}
-      <div className="mb-6 hidden print:block"><img src="/logo.webp" alt="" className="h-14" /><p className="mt-2 text-sm">{settings.address_en} / {settings.phone}</p><h1 className="mt-4 text-xl font-bold">Invoice {o.order_number}</h1><p className="text-sm">{fmtDate(o.created_at, true)}</p></div>
+      <div className="no-print"><PageHead title={o.order_number} sub={fmtDate(o.created_at, true)} actions={<><Button variant="secondary" as={Link} to="/admin/orders">Back</Button>{EDITABLE.includes(o.status) && <Button onClick={() => setEditing(true)}><Pencil className="size-4" />Edit order</Button>}<Button variant="secondary" as={Link} to={`/invoice/${o.id}`}><Printer className="size-4" />Invoice</Button></>} /></div>
+      <OrderEditModal order={o} open={editing} onClose={() => setEditing(false)} onSaved={(x) => { setO(x); setStatus(x.status) }} />
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">
           <Card title="Items">

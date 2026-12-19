@@ -54,6 +54,7 @@ export const httpApi = {
     trackOrder: (order_number, phone) => get('/orders/track', { order_number, phone }),
     subscribe: (email) => post('/newsletter', { email }),
     review: (b) => post('/reviews', b),
+    uploadReviewPhoto: (file) => { const f = new FormData(); f.append('file', file); return request('POST', '/reviews/upload', f, true) },
     contact: (b) => post('/contact', b),
   },
   my: {
@@ -74,6 +75,7 @@ export const httpApi = {
     update: (resource, id, data) => put(`/admin/${resource}/${id}`, data),
     remove: (resource, id) => del(`/admin/${resource}/${id}`),
     updateOrderStatus: (id, b) => post(`/admin/orders/${id}/status`, b),
+    editOrder: (id, b) => put(`/admin/orders/${id}`, b),
     updateOrderPayment: (id, b) => post(`/admin/orders/${id}/payment`, b),
     inventory: (params) => get('/admin/inventory', params),
     adjustStock: (b) => post('/admin/inventory/adjust', b),

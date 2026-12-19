@@ -16,13 +16,13 @@ export function OrderQuickView({ order: o, onClose }) {
     <Modal open={!!o} onClose={onClose} size="lg" title={o ? <span className="flex flex-wrap items-center gap-2">{o.order_number}<Badge color={STATUS_COLOR[o.status]}>{ORDER_STATUSES[o.status]}</Badge></span> : ''}
       footer={o && <><Button variant="ghost" onClick={onClose}>Close</Button><Button as={Link} to={`/admin/orders/${o.id}`}>Open order</Button></>}>
       {o && (
-        <div className="grid gap-6 md:grid-cols-5">
-          <div className="md:col-span-3">
+        <div className="space-y-4">
+          <div>
             <p className="mb-2 text-sm text-ink-muted">{fmtDate(o.created_at, true)}</p>
             <ul className="divide-y divide-line rounded-[var(--radius-md)] border border-line">
               {o.items.map((i) => (
                 <li key={i.variant_id} className="flex items-center gap-3 p-3">
-                  {i.image && <img src={i.image} alt="" className="size-12 rounded-[var(--radius-sm)] object-cover" />}
+                  {i.image && <img src={i.image} alt="" className="size-10 rounded-[var(--radius-sm)] object-cover" />}
                   <div className="min-w-0 flex-1"><p className="truncate font-medium">{i.product_name}</p><p className="text-xs text-ink-subtle">{i.variant_label} / {taka(i.unit_price)} × {i.qty}</p></div>
                   <b className="tabular-nums">{taka(i.line_total)}</b>
                 </li>
@@ -35,7 +35,7 @@ export function OrderQuickView({ order: o, onClose }) {
               <div className="mt-1 flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Total</dt><dd>{taka(o.total)}</dd></div>
             </dl>
           </div>
-          <div className="space-y-4 text-sm md:col-span-2">
+          <div className="space-y-3 text-sm">
             <section className="rounded-[var(--radius-md)] bg-surface-2 p-4">
               <h3 className="mb-2 font-semibold">Customer</h3>
               <p className="font-medium">{o.customer_name}</p>
@@ -63,22 +63,24 @@ export function ProductQuickView({ product: p, onClose }) {
     <Modal open={!!p} onClose={onClose} size="lg" title={p?.name || ''}
       footer={p && <><Button variant="ghost" onClick={onClose}>Close</Button><Button variant="secondary" as="a" href={`/product/${p.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="size-4" />View in store</Button><Button as={Link} to={`/admin/products/${p.id}`}>Edit product</Button></>}>
       {p && (
-        <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <img src={p.images[img] || p.images[0]} alt="" className="aspect-square w-full rounded-[var(--radius-lg)] bg-surface-2 object-cover" />
-            {p.images.length > 1 && (
-              <div className="mt-2 flex gap-2">
-                {p.images.map((src, i) => <button key={src} type="button" onClick={() => setImg(i)} aria-label={`Image ${i + 1}`} aria-pressed={img === i} className={`size-14 overflow-hidden rounded-[var(--radius-sm)] border-2 ${img === i ? 'border-brand-600' : 'border-transparent'}`}><img src={src} alt="" className="size-full object-cover" /></button>)}
+        <div className="space-y-4">
+          <div className="flex items-start gap-3">
+            <img src={p.images[img] || p.images[0]} alt="" className="size-24 shrink-0 rounded-[var(--radius-md)] bg-surface-2 object-cover" />
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="text-ink-muted">{p.name_en}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <Badge color={Number(p.is_active) ? 'green' : 'gray'}>{Number(p.is_active) ? 'Active' : 'Inactive'}</Badge>
+                {Number(p.is_featured) ? <Badge color="gold">Featured</Badge> : null}
               </div>
-            )}
+              {p.images.length > 1 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {p.images.map((src, i) => <button key={src} type="button" onClick={() => setImg(i)} aria-label={`Image ${i + 1}`} aria-pressed={img === i} className={`size-9 overflow-hidden rounded-[var(--radius-sm)] border-2 ${img === i ? 'border-brand-600' : 'border-transparent'}`}><img src={src} alt="" className="size-full object-cover" /></button>)}
+                </div>
+              )}
+            </div>
           </div>
           <div className="text-sm">
-            <p className="text-ink-muted">{p.name_en}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <Badge color={Number(p.is_active) ? 'green' : 'gray'}>{Number(p.is_active) ? 'Active' : 'Inactive'}</Badge>
-              {Number(p.is_featured) ? <Badge color="gold">Featured</Badge> : null}
-            </div>
-            <dl className="mt-4 divide-y divide-line border-y border-line">
+            <dl className="divide-y divide-line border-y border-line">
               <Row label="Category">{p.category?.name || '—'}</Row>
               <Row label="Origin">{ORIGINS[p.origin]}{p.origin_city && `, ${p.origin_city}`}</Row>
               <Row label="Grade">{GRADES[p.grade] || p.grade}</Row>
@@ -86,11 +88,11 @@ export function ProductQuickView({ product: p, onClose }) {
               <Row label="Sweetness">{p.sweetness} / 5</Row>
               <Row label="Rating">{Number(p.rating_count) ? `${p.rating_avg} (${p.rating_count})` : 'No reviews yet'}</Row>
             </dl>
-            <h3 className="mb-2 mt-5 font-semibold">Variants</h3>
+            <h3 className="mb-1 mt-4 font-semibold">Variants</h3>
             <table className="w-full text-left">
-              <thead className="text-xs text-ink-muted"><tr><th className="pb-1.5 font-semibold">Weight</th><th className="pb-1.5 font-semibold">SKU</th><th className="pb-1.5 text-right font-semibold">Price</th><th className="pb-1.5 text-right font-semibold">Stock</th></tr></thead>
+              <thead className="text-xs text-ink-muted"><tr><th className="pb-1.5 font-semibold">Weight</th><th className="pb-1.5 text-right font-semibold">Price</th><th className="pb-1.5 text-right font-semibold">Stock</th></tr></thead>
               <tbody className="divide-y divide-line">
-                {p.variants.map((v) => <tr key={v.id}><td className="py-2">{v.label}</td><td className="py-2 font-mono text-xs">{v.sku}</td><td className="py-2 text-right tabular-nums">{taka(v.price)}</td><td className="py-2 text-right">{stockBadge(v)}</td></tr>)}
+                {p.variants.map((v) => <tr key={v.id}><td className="py-2">{v.label}<span className="block font-mono text-[11px] text-ink-subtle">{v.sku}</span></td><td className="py-2 text-right tabular-nums">{taka(v.price)}</td><td className="py-2 text-right">{stockBadge(v)}</td></tr>)}
               </tbody>
             </table>
           </div>
@@ -112,7 +114,7 @@ export function CustomerQuickView({ customer, onClose }) {
           <div className="grid grid-cols-3 gap-3">
             {[['Orders', c.order_count], ['Total spent', taka(c.total_spent)], ['Avg. order', taka(avg)]].map(([l, v]) => <div key={l} className="rounded-[var(--radius-md)] bg-surface-2 p-3"><p className="text-xs text-ink-muted">{l}</p><p className="mt-0.5 text-lg font-bold tabular-nums">{v}</p></div>)}
           </div>
-          <div className="mt-5 grid gap-5 md:grid-cols-2">
+          <div className="mt-4 space-y-4">
             <section>
               <h3 className="mb-2 font-semibold">Contact</h3>
               <a href={`tel:${c.phone}`} className="flex items-center gap-2 text-link hover:underline"><Phone className="size-4" aria-hidden />{c.phone}</a>

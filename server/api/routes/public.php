@@ -81,7 +81,7 @@ function public_routes(string $m, array $s): void {
         if (!$p) throw new ApiError('পণ্যটি পাওয়া যায়নি', 404);
         [$p] = hydrate_products([$p]);
         $related = hydrate_products(all('SELECT * FROM products WHERE id <> ? AND is_active = 1 AND (category_id = ? OR texture = ?) ORDER BY sold_count DESC LIMIT 4', [$p['id'], $p['category_id'], $p['texture']]));
-        $reviews = all("SELECT id, product_id, name, rating, comment, created_at FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50", [$p['id']]);
+        $reviews = all("SELECT id, product_id, name, " . review_photo_col() . " rating, comment, created_at FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY id DESC LIMIT 50", [$p['id']]);
         foreach ($reviews as &$rv) { $rv['rating'] = (int) $rv['rating']; $rv['created_at'] = iso($rv['created_at']); }
         json(['product' => $p, 'related' => $related, 'reviews' => $reviews]);
     }
@@ -113,16 +113,24 @@ function public_routes(string $m, array $s): void {
         json(['ok' => true]);
     }
     if ($m === 'GET' && $r === 'reviews/latest') {
-        $rows = all("SELECT r.id, r.product_id, r.name, r.rating, r.comment, r.created_at, p.name AS product_name, p.slug AS product_slug FROM reviews r JOIN products p ON p.id = r.product_id WHERE r.status = 'approved' AND r.rating >= 4 ORDER BY r.id DESC LIMIT 3");
+        $rows = all("SELECT r.id, r.product_id, r.name, " . review_photo_col('r.') . " r.rating, r.comment, r.created_at, p.name AS product_name, p.slug AS product_slug FROM reviews r JOIN products p ON p.id = r.product_id WHERE r.status = 'approved' AND r.rating >= 4 ORDER BY r.id DESC LIMIT 3");
         foreach ($rows as &$rv) { $rv['id'] = (int) $rv['id']; $rv['rating'] = (int) $rv['rating']; $rv['created_at'] = iso($rv['created_at']); }
         json($rows);
     }
+    if ($m === 'POST' && $r === 'reviews/upload') json(handle_review_photo());
     if ($m === 'POST' && $s[0] === 'reviews') {
         $b = body(); $u = current_user();
+        $photo = trim((string) ($b['photo'] ?? ''));
+        if ($photo !== '') {
+            $base = rtrim(cfg('upload_url'), '/') . '/reviews/';
+            if (strpos($photo, $base) !== 0 || strpos($photo, '..') !== false || !preg_match('#^[A-Za-z0-9/_.:-]+$#', $photo)) throw new ApiError('ছবিটি সঠিক নয়, আবার আপলোড করুন', 422);
+        }
         $rating = (int) ($b['rating'] ?? 0);
         if ($rating < 1 || $rating > 5 || !trim((string) ($b['comment'] ?? ''))) throw new ApiError('রেটিং ও মন্তব্য দিন', 422);
         if (!one('SELECT id FROM products WHERE id = ?', [(int) ($b['product_id'] ?? 0)])) throw new ApiError('পণ্য পাওয়া যায়নি', 404);
-        $id = insert('reviews', ['product_id' => (int) $b['product_id'], 'user_id' => $u['id'] ?? null, 'name' => mb_substr($u['name'] ?? trim((string) ($b['name'] ?? 'গ্রাহক')), 0, 120), 'rating' => $rating, 'comment' => mb_substr(trim($b['comment']), 0, 2000), 'status' => 'pending', 'created_at' => now()]);
+        $row = ['product_id' => (int) $b['product_id'], 'user_id' => $u['id'] ?? null, 'name' => mb_substr(trim((string) ($b['name'] ?? '')) ?: ($u['name'] ?? 'গ্রাহক'), 0, 120), 'rating' => $rating, 'comment' => mb_substr(trim($b['comment']), 0, 2000), 'status' => 'pending', 'created_at' => now()];
+        if ($photo !== '' && review_photo_ready()) $row['photo'] = $photo;
+        $id = insert('reviews', $row);
         json(['id' => $id, 'status' => 'pending'], 201);
     }
     if ($m === 'POST' && $s[0] === 'contact') {
@@ -258,3 +266,48 @@ function place_order(array $b): array {
     } catch (Throwable $ex) { $pdo->rollBack(); throw $ex; }
     return load_order($oid);
 }
+
+/** Public review photo upload: small image only, re-encoded with GD when available, throttled per IP. */
+function handle_review_photo(): array {
+    $f = $_FILES['file'] ?? null;
+    if (!$f || $f['error'] !== UPLOAD_ERR_OK) throw new ApiError('ছবি আপলোড হয়নি', 422);
+    if ($f['size'] > 2 * 1024 * 1024) throw new ApiError('ছবির সাইজ ২MB এর কম হতে হবে', 422);
+    $log = sys_get_temp_dir() . '/bgm_rv_' . md5($_SERVER['REMOTE_ADDR'] ?? '') . '.json';
+    $hits = array_values(array_filter((array) @json_decode((string) @file_get_contents($log), true), fn ($t) => $t > time() - 3600));
+    if (count($hits) >= 8) throw new ApiError('অনেকবার আপলোড হয়েছে, কিছুক্ষণ পর চেষ্টা করুন', 429);
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;
+    if (!$ext || !@getimagesize($f['tmp_name'])) throw new ApiError('শুধু JPG, PNG বা WEBP ছবি দিন', 422);
+    $dir = rtrim(cfg('upload_dir'), '/') . '/reviews/' . gmdate('Y/m');
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) throw new ApiError('Upload folder তৈরি করা যায়নি', 500);
+    $name = bin2hex(random_bytes(8)) . '.' . $ext; $dest = "$dir/$name";
+    $done = false;
+    if (function_exists('imagecreatefromstring')) {   // downscale to 480px and re-encode: strips any embedded payload
+        $img = @imagecreatefromstring((string) file_get_contents($f['tmp_name']));
+        if ($img) {
+            $w = imagesx($img); $h = imagesy($img); $k = min(1, 480 / max($w, $h));
+            $out = imagescale($img, max(1, (int) round($w * $k)), max(1, (int) round($h * $k)));
+            if ($out) {
+                $name = bin2hex(random_bytes(8)) . '.jpg'; $dest = "$dir/$name";
+                $bg = imagecreatetruecolor(imagesx($out), imagesy($out)); imagefill($bg, 0, 0, imagecolorallocate($bg, 255, 255, 255)); imagecopy($bg, $out, 0, 0, 0, 0, imagesx($out), imagesy($out));
+                $done = imagejpeg($bg, $dest, 85);
+            }
+        }
+    }
+    if (!$done && !move_uploaded_file($f['tmp_name'], $dest)) throw new ApiError('ফাইল সেভ হয়নি', 500);
+    $hits[] = time(); @file_put_contents($log, json_encode($hits));
+    return ['url' => rtrim(cfg('upload_url'), '/') . '/reviews/' . gmdate('Y/m') . "/$name"];
+}
+
+/** True when reviews.photo exists. Adds the column itself on first use if the DB user may ALTER (so a deploy never breaks reviews before the SQL file is run). */
+function review_photo_ready(): bool {
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        if (one("SHOW COLUMNS FROM reviews LIKE 'photo'")) return $ok = true;
+        q('ALTER TABLE reviews ADD COLUMN photo VARCHAR(500) NULL AFTER name');
+        return $ok = true;
+    } catch (Throwable $e) { return $ok = false; }
+}
+/** SELECT fragment for the photo column ("photo," / "r.photo," or "NULL AS photo," when missing). */
+function review_photo_col(string $alias = ''): string { return review_photo_ready() ? $alias . 'photo,' : 'NULL AS photo,'; }

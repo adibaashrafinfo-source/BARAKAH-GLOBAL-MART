@@ -283,3 +283,54 @@
 @keyframes tab-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
 .cta-up { animation: cta-up .6s var(--ease-premium) .4s both; }
 @keyframes cta-up { from { transform: translate3d(0, 100%, 0); } }
+
+/* ==========================================================================
+   Invoice — a document, not UI, so it keeps a fixed light palette in both themes.
+   Same markup is printed (browser) and captured to PDF (html2canvas) at A4 width.
+   ========================================================================== */
+.invoice-sheet {
+  --inv-ink: #14211a; --inv-muted: #56655b; --inv-line: #d9e1db; --inv-brand: #1b5e20; --inv-wash: #f1f6f0;
+  box-sizing: border-box; min-height: 1123px; padding: 44px 48px; background: #fff; color: var(--inv-ink);
+  font-size: 14px; line-height: 1.55; border-radius: 6px; box-shadow: var(--shadow-2);
+}
+.invoice-sheet * { box-sizing: border-box; }
+.invoice-sheet h1, .invoice-sheet h2 { margin: 0; }
+.invoice-sheet p { margin: 0; }
+.inv-head { display: flex; justify-content: space-between; gap: 24px; padding-bottom: 22px; border-bottom: 3px solid var(--inv-brand); }
+.inv-logo { height: 56px; width: auto; margin-bottom: 8px; }
+.inv-small { font-size: 12.5px; color: var(--inv-muted); }
+.inv-strong { font-weight: 600; }
+.inv-meta { text-align: right; }
+.inv-meta h1 { font-size: 30px; letter-spacing: .04em; color: var(--inv-brand); font-weight: 700; line-height: 1.1; }
+.inv-meta dl { margin: 10px 0 0; }
+.inv-meta dl > div { display: flex; justify-content: flex-end; gap: 12px; font-size: 13px; }
+.inv-meta dt { color: var(--inv-muted); }
+.inv-meta dd { margin: 0; font-weight: 600; min-width: 130px; text-align: right; }
+.inv-cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; margin-top: 22px; }
+.inv-cols h2 { font-size: 12px; font-weight: 600; color: var(--inv-muted); margin-bottom: 6px; }
+.inv-addr { margin-top: 4px; }
+.inv-stamp { display: inline-block; margin-top: 8px; padding: 2px 12px; border: 2px solid; border-radius: 4px; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.inv-stamp.is-paid { color: #1b5e20; border-color: #1b5e20; }
+.inv-stamp.is-due { color: #b42318; border-color: #b42318; }
+.inv-table { width: 100%; margin-top: 26px; border-collapse: collapse; }
+.inv-table th { text-align: left; padding: 9px 10px; background: var(--inv-wash); font-size: 12px; font-weight: 600; color: var(--inv-muted); border-bottom: 1px solid var(--inv-line); }
+.inv-table td { padding: 10px; border-bottom: 1px solid var(--inv-line); vertical-align: top; }
+.inv-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.inv-table tr { break-inside: avoid; }
+.inv-totals { display: flex; justify-content: flex-end; margin-top: 16px; break-inside: avoid; }
+.inv-totals dl { width: 290px; margin: 0; }
+.inv-totals dl > div { display: flex; justify-content: space-between; padding: 5px 10px; font-variant-numeric: tabular-nums; }
+.inv-totals dd { margin: 0; }
+.inv-totals .grand { margin-top: 6px; background: var(--inv-brand); color: #fff; font-size: 16px; font-weight: 700; border-radius: 4px; padding: 9px 10px; }
+.inv-note { margin-top: 20px; padding: 10px 12px; background: var(--inv-wash); border-radius: 4px; font-size: 13px; }
+.inv-foot { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--inv-line); text-align: center; break-inside: avoid; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; }
+  .invoice-page { background: #fff !important; min-height: 0 !important; padding: 0 !important; }
+  .invoice-zoom { zoom: 1 !important; }
+  .no-print-bg { margin: 0 !important; padding: 0 !important; max-width: none !important; overflow: visible !important; }
+  .invoice-sheet { width: 100% !important; min-height: 0; padding: 12mm 14mm; border-radius: 0; box-shadow: none; }
+  .invoice-sheet, .invoice-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
