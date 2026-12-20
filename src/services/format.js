@@ -1,3 +1,6 @@
+/** Today's date (or the given time) as YYYY-MM-DD on the user's own clock, not UTC. */
+export const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+
 export const taka = (n) => '৳' + Math.round(Number(n) || 0).toLocaleString('en-IN')
 
 export const fmtDate = (d, withTime = false) => {

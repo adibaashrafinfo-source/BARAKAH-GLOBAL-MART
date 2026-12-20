@@ -116,10 +116,12 @@ function placeOrder(payload) {
   if (!payload.items?.length) errors.items = 'কার্ট খালি'
   if (Object.keys(errors).length) throw new ApiError('ফর্মের তথ্য ঠিক করুন', 422, errors)
 
-  const items = payload.items.map((it) => {
-    const x = findVariant(it.variant_id)
+  // Same variant on two lines is merged first, so the stock check sees the full quantity (mirrors place_order in PHP).
+  const merged = new Map()
+  for (const it of payload.items) merged.set(Number(it.variant_id), (merged.get(Number(it.variant_id)) || 0) + Math.max(1, Math.floor(Number(it.qty)) || 1))
+  const items = [...merged].map(([variant_id, qty]) => {
+    const x = findVariant(variant_id)
     if (!x || !Number(x.p.is_active)) throw new ApiError('একটি পণ্য আর পাওয়া যাচ্ছে না। কার্ট আপডেট করুন।', 409)
-    const qty = Math.max(1, Math.floor(Number(it.qty)))
     if (x.v.stock < qty) throw new ApiError(`${x.p.name} (${x.v.label}) — স্টকে আছে মাত্র ${x.v.stock}টি`, 409)
     return { product_id: x.p.id, variant_id: x.v.id, product_name: x.p.name, variant_label: x.v.label, sku: x.v.sku, image: x.p.images[0], unit_price: Number(x.v.price), cost_price: Number(x.v.cost_price), qty, line_total: Number(x.v.price) * qty }
   })
@@ -481,6 +483,7 @@ export const mockApi = {
       if (!data.name?.trim()) errors.name = 'নাম লিখুন'
       if (!/^\S+@\S+\.\S+$/.test(data.email || '')) errors.email = 'সঠিক ইমেইল দিন'
       if (!/^01[3-9]\d{8}$/.test(phone)) errors.phone = 'সঠিক মোবাইল নম্বর দিন'
+      else if (db.users.some((u) => normalizePhone(u.phone) === phone && u.password)) errors.phone = 'এই নম্বর দিয়ে আগেই অ্যাকাউন্ট আছে। লগইন করুন।'
       if (!data.password || data.password.length < 6) errors.password = 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন'
       if (db.users.some((u) => u.email?.toLowerCase() === data.email?.toLowerCase())) errors.email = 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট আছে'
       if (Object.keys(errors).length) throw new ApiError('ফর্মের তথ্য ঠিক করুন', 422, errors)
@@ -494,8 +497,16 @@ export const mockApi = {
     updateProfile: (data) => call(() => {
       const u = requireUser()
       if (data.name) u.name = data.name.trim()
-      if (data.phone) u.phone = normalizePhone(data.phone)
-      if (data.email) u.email = data.email.trim()
+      if (data.phone) {
+        const phone = normalizePhone(data.phone)
+        if (!/^01[3-9]\d{8}$/.test(phone)) throw new ApiError('সঠিক মোবাইল নম্বর দিন', 422, { phone: 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)' })
+        if (phone !== normalizePhone(u.phone) && db.users.some((x) => x.id !== u.id && normalizePhone(x.phone) === phone)) throw new ApiError('এই নম্বর অন্য অ্যাকাউন্টে আছে', 422, { phone: 'ব্যবহৃত নম্বর' })
+        u.phone = phone
+      }
+      if (data.email) {
+        if (!/^\S+@\S+\.\S+$/.test(data.email.trim())) throw new ApiError('সঠিক ইমেইল দিন', 422, { email: 'সঠিক ইমেইল দিন' })
+        u.email = data.email.trim()
+      }
       if (data.new_password) {
         if (u.password !== data.current_password) throw new ApiError('বর্তমান পাসওয়ার্ড ভুল', 422, { current_password: 'ভুল পাসওয়ার্ড' })
         if (data.new_password.length < 6) throw new ApiError('কমপক্ষে ৬ অক্ষর', 422, { new_password: 'কমপক্ষে ৬ অক্ষর' })

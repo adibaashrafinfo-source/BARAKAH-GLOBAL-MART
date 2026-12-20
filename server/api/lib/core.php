@@ -61,6 +61,13 @@ function json($data, int $status = 200): never {
     exit;
 }
 function now(): string { return gmdate('Y-m-d H:i:s'); }
+/* The database stores UTC. "Today", report dates and coupon dates follow the shop's clock: Bangladesh, UTC+6, no daylight saving. */
+const STORE_UTC_OFFSET = 6 * 3600;
+function store_today(): string { return gmdate('Y-m-d', time() + STORE_UTC_OFFSET); }
+/** UTC DATETIME bounds covering whole shop-local days $from..$to (both Y-m-d). */
+function store_day_range(string $from, string $to): array {
+    return [gmdate('Y-m-d H:i:s', strtotime("$from 00:00:00 UTC") - STORE_UTC_OFFSET), gmdate('Y-m-d H:i:s', strtotime("$to 23:59:59 UTC") - STORE_UTC_OFFSET)];
+}
 function iso(?string $dt): ?string { return $dt ? str_replace(' ', 'T', $dt) . 'Z' : null; }
 
 /* ---------------- Auth (HMAC-signed bearer token) ---------------- */
@@ -106,7 +113,7 @@ function shipping_fee(array $s, string $zone, float $subtotal): float {
 }
 function coupon_discount(?array $c, float $subtotal): array {
     if (!$c || !(int) $c['is_active']) return [false, 0, 'এই কুপন কোডটি সঠিক নয়'];
-    $today = gmdate('Y-m-d');
+    $today = store_today();
     if ($c['starts_at'] && $today < substr($c['starts_at'], 0, 10)) return [false, 0, 'এই কুপন এখনো চালু হয়নি'];
     if ($c['expires_at'] && $today > substr($c['expires_at'], 0, 10)) return [false, 0, 'এই কুপনের মেয়াদ শেষ'];
     if ($c['usage_limit'] && (int) $c['used_count'] >= (int) $c['usage_limit']) return [false, 0, 'এই কুপনের ব্যবহার সীমা শেষ'];

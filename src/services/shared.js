@@ -9,7 +9,7 @@ export function shippingFee(settings, zone, subtotal) {
 /** Returns { ok, discount, message } */
 export function couponDiscount(coupon, subtotal, now = new Date()) {
   if (!coupon || !Number(coupon.is_active)) return { ok: false, message: 'এই কুপন কোডটি সঠিক নয়' }
-  const today = now.toISOString().slice(0, 10)
+  const today = new Date(now.getTime() + 6 * 3600000).toISOString().slice(0, 10)   // shop date (Bangladesh, UTC+6), same as the PHP API
   if (coupon.starts_at && today < String(coupon.starts_at).slice(0, 10)) return { ok: false, message: 'এই কুপন এখনো চালু হয়নি' }
   if (coupon.expires_at && today > String(coupon.expires_at).slice(0, 10)) return { ok: false, message: 'এই কুপনের মেয়াদ শেষ' }
   if (coupon.usage_limit && Number(coupon.used_count) >= Number(coupon.usage_limit)) return { ok: false, message: 'এই কুপনের ব্যবহার সীমা শেষ' }

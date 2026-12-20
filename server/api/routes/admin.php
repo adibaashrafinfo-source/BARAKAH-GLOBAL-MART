@@ -222,6 +222,7 @@ function admin_routes(string $m, array $s): void {
                 elseif (!$id) throw new ApiError('পাসওয়ার্ড দিন', 422);
                 if ($id === (int) $u['id'] && ($row['role'] !== 'admin' || ($row['status'] ?? 'active') !== 'active')) throw new ApiError('নিজের অ্যাডমিন অ্যাক্সেস সরানো যাবে না', 422);
             }
+            if ($res === 'reviews' && !in_array($row['status'] ?? '', ['pending', 'approved', 'rejected'], true)) throw new ApiError('Invalid status', 422);
             if ($res === 'suppliers' && empty($row['company'])) throw new ApiError('কোম্পানির নাম দিন', 422);
             if ($id) { if (!one("SELECT id FROM `$table` WHERE id = ?", [$id])) throw new ApiError('Not found', 404); update($table, $id, $row); }
             else { if (in_array($res, ['suppliers', 'users'], true)) $row['created_at'] = now(); $id = insert($table, $row); }
@@ -475,23 +476,24 @@ function receive_po(int $id, array $u): array {
             q('UPDATE purchase_order_items SET received_qty = qty WHERE id = ?', [$i['id']]);
             q('UPDATE product_variants SET cost_price = ? WHERE id = ?', [$i['unit_cost'], $i['variant_id']]);
         }
-        q("UPDATE purchase_orders SET status = 'received', received_date = ? WHERE id = ?", [gmdate('Y-m-d'), $id]);
+        q("UPDATE purchase_orders SET status = 'received', received_date = ? WHERE id = ?", [store_today(), $id]);
         $pdo->commit();
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
     return load_po($id);
 }
 
 function report_data(?string $from, ?string $to): array {
-    $f = $from && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ? $from : gmdate('Y-m-d', time() - 29 * 86400);
-    $t = $to && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) ? $to : gmdate('Y-m-d');
-    $range = [$f . ' 00:00:00', $t . ' 23:59:59'];
+    $f = $from && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ? $from : gmdate('Y-m-d', time() + STORE_UTC_OFFSET - 29 * 86400);
+    $t = $to && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) ? $to : store_today();
+    $range = store_day_range($f, $t);   // shop-local days, converted to the UTC times stored in the database
+    $localDay = 'DATE(DATE_ADD(o.created_at, INTERVAL ' . (STORE_UTC_OFFSET / 3600) . ' HOUR))';
     $valid = "o.created_at BETWEEN ? AND ? AND o.status NOT IN ('cancelled','returned')";
     $sum = one("SELECT COUNT(*) AS orders, COALESCE(SUM(total),0) AS revenue, COALESCE(SUM(discount),0) AS discounts, COALESCE(SUM(shipping_fee),0) AS shipping FROM orders o WHERE $valid", $range);
     $all = (int) val('SELECT COUNT(*) FROM orders WHERE created_at BETWEEN ? AND ?', $range);
     $cogs = (float) val("SELECT COALESCE(SUM(i.cost_price * i.qty),0) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE $valid", $range);
-    $daily = []; foreach (all("SELECT DATE(o.created_at) d, SUM(total) revenue, COUNT(*) orders FROM orders o WHERE $valid GROUP BY DATE(o.created_at)", $range) as $r) $daily[$r['d']] = $r;
+    $daily = []; foreach (all("SELECT $localDay d, SUM(total) revenue, COUNT(*) orders FROM orders o WHERE $valid GROUP BY d", $range) as $r) $daily[$r['d']] = $r;
     $byDay = [];
-    for ($d = strtotime($f); $d <= strtotime($t); $d += 86400) { $k = gmdate('Y-m-d', $d); $byDay[] = ['date' => $k, 'revenue' => (float) ($daily[$k]['revenue'] ?? 0), 'orders' => (int) ($daily[$k]['orders'] ?? 0)]; }
+    for ($d = strtotime("$f 00:00:00 UTC"); $d <= strtotime("$t 00:00:00 UTC"); $d += 86400) { $k = gmdate('Y-m-d', $d); $byDay[] = ['date' => $k, 'revenue' => (float) ($daily[$k]['revenue'] ?? 0), 'orders' => (int) ($daily[$k]['orders'] ?? 0)]; }
     $byProduct = array_map(fn($r) => ['product_id' => (int) $r['product_id'], 'name' => $r['name'], 'qty' => (int) $r['qty'], 'revenue' => (float) $r['revenue']],
         all("SELECT i.product_id, MAX(i.product_name) name, SUM(i.qty) qty, SUM(i.line_total) revenue FROM order_items i JOIN orders o ON o.id = i.order_id WHERE $valid GROUP BY i.product_id ORDER BY revenue DESC", $range));
     $byCategory = array_map(fn($r) => ['name' => $r['name'] ?? 'অন্যান্য', 'revenue' => (float) $r['revenue']],
@@ -509,7 +511,7 @@ function report_data(?string $from, ?string $to): array {
 
 function admin_dashboard(): array {
     $r = report_data(null, null);
-    $today = [gmdate('Y-m-d') . ' 00:00:00', gmdate('Y-m-d') . ' 23:59:59'];
+    $today = store_day_range(store_today(), store_today());
     $t = one("SELECT COUNT(*) c, COALESCE(SUM(total),0) s FROM orders WHERE created_at BETWEEN ? AND ? AND status <> 'cancelled'", $today);
     $inv = inventory_rows('', '');
     $low = array_values(array_filter($inv, fn($i) => $i['status'] !== 'ok'));

@@ -44,6 +44,7 @@ function public_routes(string $m, array $s): void {
         if (!trim((string) ($b['name'] ?? ''))) $e['name'] = 'নাম লিখুন';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $e['email'] = 'সঠিক ইমেইল দিন';
         if (!valid_phone($phone)) $e['phone'] = 'সঠিক মোবাইল নম্বর দিন';
+        elseif (one('SELECT id FROM users WHERE phone = ? AND password_hash IS NOT NULL', [$phone])) $e['phone'] = 'এই নম্বর দিয়ে আগেই অ্যাকাউন্ট আছে। লগইন করুন।';
         if (strlen((string) ($b['password'] ?? '')) < 6) $e['password'] = 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন';
         if (one('SELECT id FROM users WHERE LOWER(email) = LOWER(?)', [$email])) $e['email'] = 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট আছে';
         if ($e) throw new ApiError('ফর্মের তথ্য ঠিক করুন', 422, $e);
@@ -57,8 +58,15 @@ function public_routes(string $m, array $s): void {
     if ($m === 'PUT' && $r === 'auth/profile') {
         $u = require_user(); $b = body(); $row = [];
         if (!empty($b['name'])) $row['name'] = trim($b['name']);
-        if (!empty($b['phone'])) $row['phone'] = normalize_phone($b['phone']);
+        if (!empty($b['phone'])) {
+            // A phone number links guest orders to an account, so it must be valid and not belong to anyone else.
+            $phone = normalize_phone((string) $b['phone']);
+            if (!valid_phone($phone)) throw new ApiError('সঠিক মোবাইল নম্বর দিন', 422, ['phone' => 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)']);
+            if ($phone !== (string) $u['phone'] && one('SELECT id FROM users WHERE phone = ? AND id <> ?', [$phone, $u['id']])) throw new ApiError('এই নম্বর অন্য অ্যাকাউন্টে আছে', 422, ['phone' => 'ব্যবহৃত নম্বর']);
+            $row['phone'] = $phone;
+        }
         if (!empty($b['email'])) {
+            if (!filter_var(trim((string) $b['email']), FILTER_VALIDATE_EMAIL)) throw new ApiError('সঠিক ইমেইল দিন', 422, ['email' => 'সঠিক ইমেইল দিন']);
             if (one('SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id <> ?', [$b['email'], $u['id']])) throw new ApiError('এই ইমেইল অন্য অ্যাকাউন্টে আছে', 422, ['email' => 'ব্যবহৃত ইমেইল']);
             $row['email'] = trim($b['email']);
         }
@@ -223,10 +231,17 @@ function place_order(array $b): array {
 
     $pdo = db(); $pdo->beginTransaction();
     try {
-        $items = []; $subtotal = 0;
+        // The same variant sent on two lines is merged first, so the stock check sees the full quantity (no overselling).
+        $wanted = [];
         foreach ($b['items'] as $it) {
-            $qty = max(1, (int) ($it['qty'] ?? 1));
-            $v = one('SELECT v.*, p.name AS pname, p.images, p.is_active AS p_active FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id = ? FOR UPDATE', [(int) ($it['variant_id'] ?? 0)]);
+            if (!is_array($it)) continue;
+            $vid = (int) ($it['variant_id'] ?? 0);
+            $wanted[$vid] = ($wanted[$vid] ?? 0) + max(1, (int) ($it['qty'] ?? 1));
+        }
+        if (!$wanted) throw new ApiError('ফর্মের তথ্য ঠিক করুন', 422, ['items' => 'কার্ট খালি']);
+        $items = []; $subtotal = 0;
+        foreach ($wanted as $vid => $qty) {
+            $v = one('SELECT v.*, p.name AS pname, p.images, p.is_active AS p_active FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id = ? FOR UPDATE', [$vid]);
             if (!$v || !(int) $v['p_active'] || !(int) $v['is_active']) throw new ApiError('একটি পণ্য আর পাওয়া যাচ্ছে না। কার্ট আপডেট করুন।', 409);
             if ((int) $v['stock'] < $qty) throw new ApiError("{$v['pname']} ({$v['label']}) — স্টকে আছে মাত্র {$v['stock']}টি", 409);
             $line = (float) $v['price'] * $qty; $subtotal += $line;

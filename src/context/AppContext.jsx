@@ -42,7 +42,8 @@ export function AppProvider({ children }) {
     const r = await api.auth.register(data)
     localStorage.setItem(TOKEN_KEY, r.token); setUser(r.user); return r.user
   }, [])
-  const logout = useCallback(() => { localStorage.removeItem(TOKEN_KEY); setUser(null) }, [])
+  // The wishlist is cleared too, so the next person who logs in on this device doesn't get it merged into their account.
+  const logout = useCallback(() => { localStorage.removeItem(TOKEN_KEY); setUser(null); setWishlist([]) }, [])
 
   // ---------- cart ----------
   const [cart, setCart] = useState(() => readLS(CART_KEY, []))

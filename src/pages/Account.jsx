@@ -35,7 +35,9 @@ function PasswordInput(props) {
   )
 }
 
-const afterLogin = (u, next) => next || (['admin', 'manager', 'staff'].includes(u.role) ? '/admin' : '/account')
+// Only same-site paths are followed after login ("//other.site" or full URLs are ignored).
+const safeNext = (n) => (typeof n === 'string' && /^\/(?![\/\\])/.test(n) ? n : null)
+const afterLogin = (u, next) => safeNext(next) || (['admin', 'manager', 'staff'].includes(u.role) ? '/admin' : '/account')
 
 export function Login() {
   const { login, user } = useApp()
@@ -77,11 +79,11 @@ export function Register() {
   const [errors, setErrors] = useState({})
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  if (user) return <Navigate to={next || '/account'} replace />
+  if (user) return <Navigate to={safeNext(next) || '/account'} replace />
   const up = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr(''); setErrors({})
-    try { await register(f); nav(next || '/account', { replace: true }) } catch (ex) { setErr(ex.message); setErrors(ex.fields || {}) } finally { setBusy(false) }
+    try { await register(f); nav(safeNext(next) || '/account', { replace: true }) } catch (ex) { setErr(ex.message); setErrors(ex.fields || {}) } finally { setBusy(false) }
   }
   return (
     <AuthShell title="অ্যাকাউন্ট খুলুন" sub="আগে এই নম্বরে অর্ডার করে থাকলে আগের অর্ডারগুলোও দেখতে পাবেন।">

@@ -6,7 +6,7 @@ import { useApp } from '../context/AppContext'
 import { Alert, Badge, Button, Checkbox, Input, Modal, Select, Spinner, Textarea, Rating, Avatar } from '../components/ui'
 import { PageHead, Card, StatCard, BarChart, HBars, DataTable, Pager, SearchInput, useList, CrudPage, ActiveBadge, downloadCsv, ImageField } from './kit'
 import { StockBadge } from './SalesPages'
-import { taka, fmtDate } from '../services/format'
+import { taka, fmtDate, localDay } from '../services/format'
 import { PAYMENT_METHODS } from '../data/seed'
 
 /* ================= Inventory ================= */
@@ -149,7 +149,7 @@ export function PurchaseOrderForm() {
       setVariants(rows)
       if (isNew) {
         const low = rows.filter((r) => r.status !== 'ok').map((r) => ({ variant_id: r.variant_id, qty: Math.max(r.reorder_level * 2 - r.stock, 1), unit_cost: r.cost_price }))
-        setPo({ supplier_id: '', order_date: new Date().toISOString().slice(0, 10), expected_date: '', shipping_cost: 0, notes: '', status: 'draft', items: low.length ? low : [{ variant_id: '', qty: 1, unit_cost: 0 }] })
+        setPo({ supplier_id: '', order_date: localDay(), expected_date: '', shipping_cost: 0, notes: '', status: 'draft', items: low.length ? low : [{ variant_id: '', qty: 1, unit_cost: 0 }] })
       }
     })
     if (!isNew) api.admin.get('purchase-orders', id).then(setPo)
@@ -301,11 +301,11 @@ export function Reviews() {
 
 /* ================= Reports ================= */
 export function Reports() {
-  const today = new Date().toISOString().slice(0, 10)
-  const [range, setRange] = useState({ from: new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10), to: today })
+  const today = localDay()
+  const [range, setRange] = useState({ from: localDay(new Date(Date.now() - 29 * 86400000)), to: today })
   const [r, setR] = useState(null)
   useEffect(() => { setR(null); api.admin.reports(range).then(setR) }, [range])
-  const preset = (days) => setRange({ from: new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10), to: today })
+  const preset = (days) => setRange({ from: localDay(new Date(Date.now() - (days - 1) * 86400000)), to: today })
   return (
     <div>
       <PageHead title="Reports" sub="Sales, profit and inventory value"
