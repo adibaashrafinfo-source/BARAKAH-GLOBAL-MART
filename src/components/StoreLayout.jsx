@@ -256,7 +256,16 @@ function Footer() {
       <div className="border-t border-brand-900">
         <div className="container-x flex flex-col gap-2 py-5 text-sm text-brand-300 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} {c.footer_copyright}</p>
-          {isDemo && <p className="rounded-full bg-brand-900 px-3 py-1 text-xs">ডেমো মোড — ডেটা শুধু এই ব্রাউজারে সেভ হচ্ছে</p>}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:pr-[4.5rem]">
+            {isDemo && <p className="rounded-full bg-brand-900 px-3 py-1 text-xs">ডেমো মোড — ডেটা শুধু এই ব্রাউজারে সেভ হচ্ছে</p>}
+            {c.footer_credit_text && (
+              <p>{c.footer_credit_prefix}{' '}
+                {safeHref(c.footer_credit_link)
+                  ? <a href={safeHref(c.footer_credit_link)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-white underline-offset-4 hover:underline sm:min-h-0">{c.footer_credit_text}<span className="sr-only"> (নতুন ট্যাবে খুলবে)</span></a>
+                  : <b className="font-semibold text-white">{c.footer_credit_text}</b>}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </footer>

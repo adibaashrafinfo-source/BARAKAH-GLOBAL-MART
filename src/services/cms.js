@@ -17,6 +17,9 @@ export const CMS_DEFAULTS = {
   footer_news_title: 'নতুন লট ও অফারের খবর',
   footer_news_text: 'নতুন চালান এলে ও রমজান অফার শুরু হলে ইমেইলে জানাবো। মাসে ২টির বেশি নয়।',
   footer_copyright: 'Barakah Global Mart. Shop Halal, Live Blessed.',
+  footer_credit_prefix: 'Design by:',
+  footer_credit_text: 'AbrarIT',
+  footer_credit_link: 'https://www.abrarit.com',   // editable in Admin → Website content
 }
 
 export const SOCIALS = [

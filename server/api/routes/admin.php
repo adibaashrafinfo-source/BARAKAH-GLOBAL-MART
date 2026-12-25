@@ -26,8 +26,8 @@ function admin_routes(string $m, array $s): void {
             require_admin('admin');
             $allowed = ['store_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'address_en', 'shipping_inside_dhaka', 'shipping_outside_dhaka', 'free_shipping_min', 'bkash_number', 'nagad_number', 'cod_enabled', 'bkash_enabled', 'nagad_enabled', 'low_stock_default', 'facebook', 'announcement',
                 'announcement_link', 'topbar_phone_label', 'hero_image', 'hero_image_mobile', 'hero_eyebrow', 'hero_title', 'hero_text', 'hero_cta1_label', 'hero_cta1_link', 'hero_cta2_label', 'hero_cta2_link',
-                'footer_about', 'footer_news_title', 'footer_news_text', 'footer_copyright', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
-            $linkKeys = ['announcement_link', 'hero_image', 'hero_image_mobile', 'hero_cta1_link', 'hero_cta2_link', 'facebook', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
+                'footer_about', 'footer_news_title', 'footer_news_text', 'footer_copyright', 'footer_credit_prefix', 'footer_credit_text', 'footer_credit_link', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
+            $linkKeys = ['announcement_link', 'footer_credit_link', 'hero_image', 'hero_image_mobile', 'hero_cta1_link', 'hero_cta2_link', 'facebook', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
             $in = pick(body(), $allowed);
             foreach ($in as $k => $v) {
                 if (in_array($k, $linkKeys, true) && trim((string) $v) !== '' && !preg_match('#^(https?://|/)#i', trim((string) $v))) throw new ApiError("লিংক http:// বা https:// দিয়ে শুরু হতে হবে ($k)", 422);

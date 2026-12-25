@@ -19,7 +19,7 @@ export default function ContentPage() {
   const up = (k) => (e) => setS({ ...s, [k]: e.target.value })
   const set = (k) => (v) => setS({ ...s, [k]: v })
   const isAdmin = user.role === 'admin'
-  const bad = [...SOCIALS.map((x) => x.key), 'hero_cta1_link', 'hero_cta2_link', 'announcement_link'].find((k) => String(s[k] || '').trim() && !safeHref(s[k]))
+  const bad = [...SOCIALS.map((x) => x.key), 'hero_cta1_link', 'hero_cta2_link', 'announcement_link', 'footer_credit_link'].find((k) => String(s[k] || '').trim() && !safeHref(s[k]))
   const save = async (e) => {
     e.preventDefault()
     if (bad) return toast('One of the links is not valid. Use https:// or start with /', 'error')
@@ -75,6 +75,9 @@ export default function ContentPage() {
             <Input label="Newsletter heading" value={s.footer_news_title || ''} onChange={up('footer_news_title')} placeholder={ph('footer_news_title')} />
             <Textarea label="Newsletter text" value={s.footer_news_text || ''} onChange={up('footer_news_text')} placeholder={ph('footer_news_text')} rows={2} maxLength={200} />
             <Input label="Copyright line" value={s.footer_copyright || ''} onChange={up('footer_copyright')} placeholder={ph('footer_copyright')} hint="The year is added automatically (© 2026 …)" />
+            <Input label="Credit prefix" value={s.footer_credit_prefix || ''} onChange={up('footer_credit_prefix')} placeholder={ph('footer_credit_prefix')} />
+            <Input label="Credit name (bottom of footer)" value={s.footer_credit_text || ''} onChange={up('footer_credit_text')} placeholder={ph('footer_credit_text')} />
+            <Input label="Credit link (opens in a new tab)" value={s.footer_credit_link || ''} onChange={up('footer_credit_link')} placeholder="https://…" error={s.footer_credit_link && !safeHref(s.footer_credit_link) ? 'Link must start with https://' : undefined} />
             <p className="text-sm text-ink-subtle">Address, phone, WhatsApp and email in the footer come from <b>Settings → Store</b>.</p>
           </div></Card>
 
