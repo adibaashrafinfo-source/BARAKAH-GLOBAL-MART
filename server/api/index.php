@@ -22,6 +22,7 @@ if ($origin && in_array($origin, (array) cfg('cors_origins', []), true)) {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 header('Cache-Control: no-store');
+foreach ($_GET as $k => $v) if (!is_scalar($v)) unset($_GET[$k]);   // ?sort[]=x style params are ignored, not a 500
 
 // Path after /api/
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');

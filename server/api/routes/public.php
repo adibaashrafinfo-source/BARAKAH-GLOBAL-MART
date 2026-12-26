@@ -128,15 +128,15 @@ function public_routes(string $m, array $s): void {
     if ($m === 'POST' && $r === 'reviews/upload') json(handle_review_photo());
     if ($m === 'POST' && $s[0] === 'reviews') {
         $b = body(); $u = current_user();
-        $photo = trim((string) ($b['photo'] ?? ''));
+        $photo = txt($b['photo'] ?? '');
         if ($photo !== '') {
             $base = rtrim(cfg('upload_url'), '/') . '/reviews/';
             if (strpos($photo, $base) !== 0 || strpos($photo, '..') !== false || !preg_match('#^[A-Za-z0-9/_.:-]+$#', $photo)) throw new ApiError('ছবিটি সঠিক নয়, আবার আপলোড করুন', 422);
         }
         $rating = (int) ($b['rating'] ?? 0);
-        if ($rating < 1 || $rating > 5 || !trim((string) ($b['comment'] ?? ''))) throw new ApiError('রেটিং ও মন্তব্য দিন', 422);
-        if (!one('SELECT id FROM products WHERE id = ?', [(int) ($b['product_id'] ?? 0)])) throw new ApiError('পণ্য পাওয়া যায়নি', 404);
-        $row = ['product_id' => (int) $b['product_id'], 'user_id' => $u['id'] ?? null, 'name' => mb_substr(trim((string) ($b['name'] ?? '')) ?: ($u['name'] ?? 'গ্রাহক'), 0, 120), 'rating' => $rating, 'comment' => mb_substr(trim($b['comment']), 0, 2000), 'status' => 'pending', 'created_at' => now()];
+        if ($rating < 1 || $rating > 5 || txt($b['comment'] ?? '') === '') throw new ApiError('রেটিং ও মন্তব্য দিন', 422);
+        if (!one('SELECT id FROM products WHERE id = ?', [(int) (is_scalar($b['product_id'] ?? 0) ? ($b['product_id'] ?? 0) : 0)])) throw new ApiError('পণ্য পাওয়া যায়নি', 404);
+        $row = ['product_id' => (int) $b['product_id'], 'user_id' => $u['id'] ?? null, 'name' => mb_substr(txt($b['name'] ?? '') ?: ($u['name'] ?? 'গ্রাহক'), 0, 120), 'rating' => $rating, 'comment' => mb_substr(txt($b['comment']), 0, 2000), 'status' => 'pending', 'created_at' => now()];
         if ($photo !== '' && review_photo_ready()) $row['photo'] = $photo;
         $id = insert('reviews', $row);
         json(['id' => $id, 'status' => 'pending'], 201);
@@ -292,7 +292,9 @@ function handle_review_photo(): array {
     if (count($hits) >= 8) throw new ApiError('অনেকবার আপলোড হয়েছে, কিছুক্ষণ পর চেষ্টা করুন', 429);
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
     $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;
-    if (!$ext || !@getimagesize($f['tmp_name'])) throw new ApiError('শুধু JPG, PNG বা WEBP ছবি দিন', 422);
+    $dim = $ext ? @getimagesize($f['tmp_name']) : false;
+    if (!$dim) throw new ApiError('শুধু JPG, PNG বা WEBP ছবি দিন', 422);
+    if ($dim[0] * $dim[1] > 25_000_000) throw new ApiError('ছবির মাপ অনেক বড়, ছোট ছবি দিন', 422);   // decode would exhaust memory
     $dir = rtrim(cfg('upload_dir'), '/') . '/reviews/' . gmdate('Y/m');
     if (!is_dir($dir) && !mkdir($dir, 0755, true)) throw new ApiError('Upload folder তৈরি করা যায়নি', 500);
     $name = bin2hex(random_bytes(8)) . '.' . $ext; $dest = "$dir/$name";

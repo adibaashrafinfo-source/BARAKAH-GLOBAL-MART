@@ -51,7 +51,8 @@ function body(): array {
     static $b = null;
     if ($b !== null) return $b;
     $raw = file_get_contents('php://input');
-    $b = $raw ? (json_decode($raw, true) ?? []) : [];
+    $b = $raw ? json_decode($raw, true) : [];
+    if (!is_array($b)) $b = [];   // a JSON string/number body is treated as empty, not a crash
     return $b;
 }
 function json($data, int $status = 200): never {
@@ -122,12 +123,14 @@ function coupon_discount(?array $c, float $subtotal): array {
     if ($c['max_discount']) $d = min($d, (float) $c['max_discount']);
     return [true, min($d, $subtotal), 'কুপন প্রয়োগ হয়েছে'];
 }
-function normalize_phone(?string $p): string {
-    $d = preg_replace('/\D/', '', (string) $p);
+function normalize_phone(mixed $p): string {
+    $d = preg_replace('/\D/', '', is_scalar($p) ? (string) $p : '');
     if (str_starts_with($d, '880')) $d = substr($d, 2);
     if (strlen($d) === 10 && $d[0] === '1') $d = '0' . $d;
     return $d;
 }
+/** Trimmed string from request data; arrays/objects/null become $default instead of the text "Array". */
+function txt(mixed $v, string $default = ''): string { return is_scalar($v) ? trim((string) $v) : $default; }
 function valid_phone(string $p): bool { return (bool) preg_match('/^01[3-9]\d{8}$/', $p); }
 function slugify(string $s): string { $s = strtolower(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $s), '-')); return $s ?: 'item-' . time(); }
 function paginate_params(): array { $page = max(1, (int) ($_GET['page'] ?? 1)); $limit = min(10000, max(1, (int) ($_GET['limit'] ?? 20))); return [$page, $limit, ($page - 1) * $limit]; }

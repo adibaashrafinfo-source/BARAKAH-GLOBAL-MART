@@ -49,7 +49,9 @@ export function OrderEditModal({ order, open, onClose, onSaved }) {
   const save = async (e) => {
     e.preventDefault(); setBusy(true); setErr(''); setErrors({})
     try {
-      const saved = await api.admin.editOrder(order.id, { ...f, shipping_fee: fee, discount, items: items.map((i) => ({ variant_id: i.variant_id, qty: i.qty })) })
+      // Items are only sent when they changed, so an order whose product was later deleted can still have its phone/address fixed.
+      const itemsChanged = items.length !== order.items.length || items.some((i) => i.isNew || i.qty !== i.orig)
+      const saved = await api.admin.editOrder(order.id, { ...f, shipping_fee: fee, discount, ...(itemsChanged ? { items: items.map((i) => ({ variant_id: i.variant_id, qty: i.qty })) } : {}) })
       toast('Order updated'); onSaved(saved); onClose()
     } catch (ex) { setErr(ex.message); setErrors(ex.fields || {}) } finally { setBusy(false) }
   }

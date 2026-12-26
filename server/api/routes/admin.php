@@ -30,6 +30,7 @@ function admin_routes(string $m, array $s): void {
             $linkKeys = ['announcement_link', 'footer_credit_link', 'hero_image', 'hero_image_mobile', 'hero_cta1_link', 'hero_cta2_link', 'facebook', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
             $in = pick(body(), $allowed);
             foreach ($in as $k => $v) {
+                if ($v !== null && !is_scalar($v)) throw new ApiError("ভুল মান ($k)", 422);
                 if (in_array($k, $linkKeys, true) && trim((string) $v) !== '' && !preg_match('#^(https?://|/)#i', trim((string) $v))) throw new ApiError("লিংক http:// বা https:// দিয়ে শুরু হতে হবে ($k)", 422);
                 if (strlen((string) $v) > 2000) throw new ApiError("লেখা অনেক বড় ($k)", 422);
             }
@@ -296,11 +297,11 @@ function edit_order(int $id, array $b, array $u): array {
         $locked = $o['status'] === 'shipped';
 
         $e = [];
-        $name = trim((string) ($b['customer_name'] ?? $o['customer_name']));
+        $name = txt($b['customer_name'] ?? $o['customer_name']);
         $phone = normalize_phone($b['phone'] ?? $o['phone']);
-        $addr = trim((string) ($b['address_line'] ?? $o['address_line']));
-        $zone = $b['shipping_zone'] ?? $o['shipping_zone'];
-        $fee = array_key_exists('shipping_fee', $b) ? (float) $b['shipping_fee'] : (float) $o['shipping_fee'];
+        $addr = txt($b['address_line'] ?? $o['address_line']);
+        $zone = txt($b['shipping_zone'] ?? $o['shipping_zone']);
+        $fee = array_key_exists('shipping_fee', $b) && is_numeric($b['shipping_fee']) ? (float) $b['shipping_fee'] : (float) $o['shipping_fee'];
         if ($name === '') $e['customer_name'] = 'নাম লিখুন';
         if (!valid_phone($phone)) $e['phone'] = 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)';
         if ($addr === '') $e['address_line'] = 'পূর্ণ ঠিকানা লিখুন';
@@ -360,19 +361,19 @@ function edit_order(int $id, array $b, array $u): array {
         }
 
         $subtotal = (float) val('SELECT COALESCE(SUM(line_total),0) FROM order_items WHERE order_id = ?', [$id]);
-        $discount = array_key_exists('discount', $b) ? (float) $b['discount'] : (float) $o['discount'];
+        $discount = array_key_exists('discount', $b) && is_numeric($b['discount']) ? (float) $b['discount'] : (float) $o['discount'];
         $discount = max(0, min($discount, $subtotal));
         if ($fee != (float) $o['shipping_fee']) $log[] = 'ডেলিভারি ৳' . (float) $o['shipping_fee'] . '→৳' . $fee;
         if ($discount != (float) $o['discount']) $log[] = 'ছাড় ৳' . (float) $o['discount'] . '→৳' . $discount;
         if ($phone !== $o['phone']) $log[] = 'ফোন ' . $o['phone'] . '→' . $phone;
-        if ($addr !== $o['address_line'] || trim((string) ($b['area'] ?? $o['area'])) !== (string) $o['area'] || trim((string) ($b['city'] ?? $o['city'])) !== (string) $o['city'] || $zone !== $o['shipping_zone']) $log[] = 'ঠিকানা/এলাকা বদলানো হয়েছে';
+        if ($addr !== $o['address_line'] || txt($b['area'] ?? $o['area']) !== (string) $o['area'] || txt($b['city'] ?? $o['city']) !== (string) $o['city'] || $zone !== $o['shipping_zone']) $log[] = 'ঠিকানা/এলাকা বদলানো হয়েছে';
         if ($name !== $o['customer_name']) $log[] = 'নাম বদলানো হয়েছে';
 
         update('orders', $id, [
-            'customer_name' => mb_substr($name, 0, 120), 'phone' => $phone, 'email' => trim((string) ($b['email'] ?? $o['email'])) ?: null,
-            'shipping_zone' => $zone, 'city' => mb_substr(trim((string) ($b['city'] ?? $o['city'])), 0, 80), 'area' => mb_substr(trim((string) ($b['area'] ?? $o['area'])), 0, 120), 'address_line' => mb_substr($addr, 0, 500),
+            'customer_name' => mb_substr($name, 0, 120), 'phone' => $phone, 'email' => txt($b['email'] ?? $o['email']) ?: null,
+            'shipping_zone' => $zone, 'city' => mb_substr(txt($b['city'] ?? $o['city']), 0, 80), 'area' => mb_substr(txt($b['area'] ?? $o['area']), 0, 120), 'address_line' => mb_substr($addr, 0, 500),
             'subtotal' => $subtotal, 'discount' => $discount, 'shipping_fee' => $fee, 'total' => $subtotal - $discount + $fee,
-            'notes' => mb_substr((string) ($b['notes'] ?? $o['notes']), 0, 1000), 'updated_at' => now(),
+            'notes' => mb_substr(txt($b['notes'] ?? $o['notes']), 0, 1000), 'updated_at' => now(),
         ]);
         if ($log) insert('order_status_history', ['order_id' => $id, 'status' => $o['status'], 'note' => mb_substr('এডিট: ' . implode('; ', $log), 0, 500), 'user_id' => $u['id'], 'created_at' => now()]);
         $pdo->commit();
