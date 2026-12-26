@@ -219,7 +219,7 @@ export function Breadcrumbs({ items }) {
 
 export function Logo({ className = 'h-11', variant = 'full' }) {
   if (variant === 'mark') return <img src="/logo-mark.webp" alt="Barakah Global Mart" className={`${className} rounded-[var(--radius-sm)]`} width="44" height="44" />
-  return <img src="/logo.webp" alt="Barakah Global Mart — Shop Halal, Live Blessed" className={`${className} w-auto`} width="1600" height="572" />
+  return <img src="/logo.webp" alt="Barakah Global Mart — Shop Halal, Live Blessed" className={`${className} w-auto dark:rounded-[var(--radius-sm)] dark:bg-white`} width="1600" height="572" />
 }
 
 /* ---------------- SEO ---------------- */
