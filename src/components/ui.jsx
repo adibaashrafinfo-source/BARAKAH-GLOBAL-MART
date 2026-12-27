@@ -217,9 +217,23 @@ export function Breadcrumbs({ items }) {
   )
 }
 
-export function Logo({ className = 'h-11', variant = 'full' }) {
-  if (variant === 'mark') return <img src="/logo-mark.webp" alt="Barakah Global Mart" className={`${className} rounded-[var(--radius-sm)] dark:box-content dark:rounded-[var(--radius-md)] dark:bg-white dark:p-1`} width="44" height="44" />
-  return <img src="/logo.webp" alt="Barakah Global Mart — Shop Halal, Live Blessed" className={`${className} w-auto dark:box-content dark:rounded-[var(--radius-md)] dark:bg-white dark:px-2 dark:py-1`} width="1600" height="572" />
+export function Logo({ className = 'h-11', variant = 'full', onDark = false }) {
+  const mark = variant === 'mark'
+  const file = mark ? '/logo-mark' : '/logo'
+  const img = {
+    alt: mark ? 'Barakah Global Mart' : 'Barakah Global Mart — Shop Halal, Live Blessed',
+    width: mark ? 44 : 1600,
+    height: mark ? 44 : 572,
+  }
+  const cls = `${className} ${mark ? 'rounded-[var(--radius-sm)]' : 'w-auto'}`
+  if (onDark) return <img src={`${file}-light.webp`} className={cls} {...img} />
+  // Both files are in the page, so a theme switch shows the other one at once.
+  return (
+    <>
+      <img src={`${file}.webp`} className={`${cls} dark:hidden`} {...img} />
+      <img src={`${file}-light.webp`} className={`${cls} hidden dark:block`} {...img} />
+    </>
+  )
 }
 
 /* ---------------- SEO ---------------- */

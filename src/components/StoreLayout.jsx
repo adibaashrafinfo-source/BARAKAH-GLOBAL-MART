@@ -207,7 +207,7 @@ function Footer() {
     <footer className="on-dark mt-20 bg-brand-950 text-brand-100">
       <div className="container-x grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
         <div>
-          <div className="inline-block rounded-[var(--radius-md)] bg-white px-3 py-2"><Logo className="h-12" /></div>
+          <Logo className="h-12" onDark />
           <p className="mt-4 max-w-xs text-brand-200">{c.footer_about}</p>
           {socials.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-2" aria-label="সোশ্যাল মিডিয়া">

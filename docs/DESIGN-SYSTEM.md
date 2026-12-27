@@ -138,7 +138,7 @@ Hidden states apply only under `html.motion-ok`, set in `index.html` when Inters
 
 - **Images:** product images are 1:1 WebP, 1024×1024 (cards display them at about 300px); hero 1536×1024 plus a 768×512 mobile variant (`hero-sm.webp`); OG image 1200×630 JPG. Admin uploads accept JPG/PNG/WebP up to 3 MB. Export product photos square, on a neutral background.
 - **Icons:** lucide-react, 20px in UI and 16px inline, default 2px stroke, `aria-hidden` when next to text.
-- **Logo:** `public/logo.webp` (full lockup), `logo-mark.webp` (icon only, for the favicon and the collapsed header). Keep clear space equal to the cart icon's height.
+- **Logo:** `public/logo.webp` (full lockup) and `logo-mark.webp` (icon only) are for light surfaces, the invoice and structured data; `logo-mark.webp` is also the source for the icon. `logo-light.webp` and `logo-mark-light.webp` are the same artwork with the dark-green parts in `brand-50`, for dark surfaces: the dark theme, the footer and the admin sidebar (the light mark when it is collapsed). All four are transparent: never put a white box behind the logo. In code use `<Logo>`, which swaps files with the theme; add `onDark` on sections that are dark in both themes. Keep clear space equal to the cart icon's height.
 - **Adding a colour:** add a primitive in `@theme`, map it to a semantic var in `:root` and `[data-theme=dark]`, run the contrast check in §6, and only then use it in a screen.
 
 ---
