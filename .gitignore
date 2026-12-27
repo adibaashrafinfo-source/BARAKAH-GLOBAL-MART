@@ -5,3 +5,4 @@ dist
 server/api/config.php
 server/uploads/*
 !server/uploads/.htaccess
+vite.log

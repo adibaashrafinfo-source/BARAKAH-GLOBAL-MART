@@ -81,7 +81,7 @@ function Header() {
       <div className="border-b border-line">
         <div className="container-x flex h-16 items-center gap-3 md:h-[76px] md:gap-6">
           <IconButton label="মেনু খুলুন" className="-ml-2 lg:hidden" onClick={() => setMenu(true)}><Menu className="size-6" /></IconButton>
-          <Link to="/" className="shrink-0" aria-label="Barakah Global Mart হোম"><Logo className="h-10 md:h-[52px]" /></Link>
+          <Link to="/" className="shrink-0" aria-label="Barakah Global Mart হোম" onClick={() => { if (loc.pathname === '/' && !loc.search) window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Logo className="h-10 md:h-[52px]" /></Link>
           <div className="mx-auto hidden max-w-xl flex-1 md:block"><SearchBox /></div>
           <div className="ml-auto flex items-center md:ml-0">
             <IconButton label={theme === 'dark' ? 'লাইট মোড' : 'ডার্ক মোড'} onClick={toggleTheme} className="hidden sm:inline-flex">{theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}</IconButton>
@@ -109,7 +109,7 @@ function Header() {
           <div className="animate-fade absolute inset-0 bg-brand-950/50" onClick={() => setMenu(false)} aria-hidden />
           <nav aria-label="মোবাইল মেনু" className="animate-drawer-left absolute inset-y-0 left-0 flex w-[min(86vw,340px)] flex-col bg-surface">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <Logo className="h-10" />
+              <Link to="/" onClick={() => setMenu(false)} aria-label="Barakah Global Mart হোম"><Logo className="h-10" /></Link>
               <IconButton label="মেনু বন্ধ করুন" onClick={() => setMenu(false)}><X className="size-5" /></IconButton>
             </div>
             <div className="flex-1 overflow-y-auto px-2 py-3">

@@ -36,7 +36,7 @@ export function AdminLayout() {
   const sidebar = (compact) => (
     <nav aria-label="Admin" className="flex h-full flex-col">
       <div className={`flex h-16 items-center ${compact ? 'justify-center px-2' : 'justify-between px-4'}`}>
-        <Link to="/admin" className="rounded-[var(--radius-sm)] bg-white px-2 py-1" aria-label="Dashboard">{compact ? <img src="/logo-mark.webp" alt="" className="size-8 object-contain" /> : <Logo className="h-9" />}</Link>
+        <Link to="/" className="rounded-[var(--radius-sm)] bg-white px-2 py-1" aria-label="Barakah Global Mart হোম" title="Go to the store home page">{compact ? <img src="/logo-mark.webp" alt="" className="size-8 object-contain" /> : <Logo className="h-9" />}</Link>
         <button className="flex size-10 items-center justify-center rounded-full text-brand-100 hover:bg-brand-900 lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><X className="size-5" /></button>
       </div>
       <div className={`scrollbar-none flex-1 overflow-y-auto pb-4 ${compact ? 'px-2' : 'px-3'}`}>

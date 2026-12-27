@@ -218,8 +218,8 @@ export function Breadcrumbs({ items }) {
 }
 
 export function Logo({ className = 'h-11', variant = 'full' }) {
-  if (variant === 'mark') return <img src="/logo-mark.webp" alt="Barakah Global Mart" className={`${className} rounded-[var(--radius-sm)]`} width="44" height="44" />
-  return <img src="/logo.webp" alt="Barakah Global Mart — Shop Halal, Live Blessed" className={`${className} w-auto dark:rounded-[var(--radius-sm)] dark:bg-white`} width="1600" height="572" />
+  if (variant === 'mark') return <img src="/logo-mark.webp" alt="Barakah Global Mart" className={`${className} rounded-[var(--radius-sm)] dark:box-content dark:rounded-[var(--radius-md)] dark:bg-white dark:p-1`} width="44" height="44" />
+  return <img src="/logo.webp" alt="Barakah Global Mart — Shop Halal, Live Blessed" className={`${className} w-auto dark:box-content dark:rounded-[var(--radius-md)] dark:bg-white dark:px-2 dark:py-1`} width="1600" height="572" />
 }
 
 /* ---------------- SEO ---------------- */

@@ -83,7 +83,7 @@ export default function InvoicePage() {
         <article ref={sheet} className="invoice-sheet mx-auto" style={{ width: PAGE_W }} aria-label={`Invoice ${o.order_number}`}>
           <header className="inv-head">
             <div>
-              <img src="/logo.webp" alt={settings.store_name || 'Barakah Global Mart'} className="inv-logo" />
+              <Link to="/" aria-label="হোম পেজ"><img src="/logo.webp" alt={settings.store_name || 'Barakah Global Mart'} className="inv-logo" /></Link>
               <p className="inv-small">{settings.address_en || settings.address}</p>
               <p className="inv-small">{settings.phone}{settings.email && ` · ${settings.email}`}</p>
             </div>
