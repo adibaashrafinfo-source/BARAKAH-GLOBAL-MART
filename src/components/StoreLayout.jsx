@@ -67,43 +67,45 @@ function Header() {
   const [menu, setMenu] = useState(false)
   const scrolled = useScrolled()
   const loc = useLocation()
-  useEffect(() => setMenu(false), [loc.pathname, loc.search])
+  useEffect(() => setMenu(false), [loc.key]) // key also changes for a link to the current page
   const accountTo = user ? (['admin', 'manager', 'staff'].includes(user.role) ? '/admin' : '/account') : '/login'
   const navCls = ({ isActive }) => `relative py-3 text-[0.95rem] font-medium transition-colors hover:text-brand-800 dark:hover:text-link ${isActive ? 'text-brand-800 dark:text-link after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand-500' : 'text-ink-muted'}`
   return (
-    <header className={`sticky top-0 z-40 bg-surface/95 backdrop-blur transition-shadow duration-300 supports-[backdrop-filter]:bg-surface/85 ${scrolled ? 'shadow-[var(--shadow-2)]' : ''}`}>
-      <div className="on-dark bg-brand-900 text-white">
-        <div className="container-x flex h-9 items-center justify-between gap-4 text-[13px]">
-          {(() => { const msg = <><Truck className="size-4 shrink-0 text-brand-300" aria-hidden /><span className="truncate">{c.announcement}</span></>; return bar ? (/^https?:/i.test(bar) ? <a href={bar} className="flex min-w-0 items-center gap-2 hover:underline">{msg}</a> : <Link to={bar} className="flex min-w-0 items-center gap-2 hover:underline">{msg}</Link>) : <p className="flex min-w-0 items-center gap-2">{msg}</p> })()}
-          <a href={`tel:${settings.phone?.replace(/\s|-/g, '')}`} className="hidden shrink-0 items-center gap-1.5 hover:underline sm:flex"><Phone className="size-3.5" aria-hidden />{c.topbar_phone_label}: {settings.phone}</a>
-        </div>
-      </div>
-      <div className="border-b border-line">
-        <div className="container-x flex h-16 items-center gap-3 md:h-[76px] md:gap-6">
-          <IconButton label="মেনু খুলুন" className="-ml-2 lg:hidden" onClick={() => setMenu(true)}><Menu className="size-6" /></IconButton>
-          <Link to="/" className="shrink-0" aria-label="Barakah Global Mart হোম" onClick={() => { if (loc.pathname === '/' && !loc.search) window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Logo className="h-10 md:h-[52px]" /></Link>
-          <div className="mx-auto hidden max-w-xl flex-1 md:block"><SearchBox /></div>
-          <div className="ml-auto flex items-center md:ml-0">
-            <IconButton label={theme === 'dark' ? 'লাইট মোড' : 'ডার্ক মোড'} onClick={toggleTheme} className="hidden sm:inline-flex">{theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}</IconButton>
-            <Link to={accountTo} aria-label={user ? 'আমার অ্যাকাউন্ট' : 'লগইন'} className="hidden size-11 items-center justify-center rounded-full hover:bg-surface-2 sm:inline-flex"><User className="size-5" /></Link>
-            <Link to="/account/wishlist" aria-label={`উইশলিস্ট (${wishlist.length})`} className="relative hidden size-11 items-center justify-center rounded-full hover:bg-surface-2 sm:inline-flex">
-              <Heart className="size-5" />{wishlist.length > 0 && <span className="absolute right-0.5 top-0.5 flex min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-[11px] font-bold leading-5 text-date-900">{wishlist.length}</span>}
-            </Link>
-            <IconButton label={`কার্ট (${cartCount}টি পণ্য)`} badge={cartCount} onClick={() => setCartOpen(true)}><ShoppingBag className="size-5" /></IconButton>
+    <>
+      <header className={`sticky top-0 z-40 bg-surface/95 backdrop-blur transition-shadow duration-300 supports-[backdrop-filter]:bg-surface/85 ${scrolled ? 'shadow-[var(--shadow-2)]' : ''}`}>
+        <div className="on-dark bg-brand-900 text-white">
+          <div className="container-x flex h-9 items-center justify-between gap-4 text-[13px]">
+            {(() => { const msg = <><Truck className="size-4 shrink-0 text-brand-300" aria-hidden /><span className="truncate">{c.announcement}</span></>; return bar ? (/^https?:/i.test(bar) ? <a href={bar} className="flex min-w-0 items-center gap-2 hover:underline">{msg}</a> : <Link to={bar} className="flex min-w-0 items-center gap-2 hover:underline">{msg}</Link>) : <p className="flex min-w-0 items-center gap-2">{msg}</p> })()}
+            <a href={`tel:${settings.phone?.replace(/\s|-/g, '')}`} className="hidden shrink-0 items-center gap-1.5 hover:underline sm:flex"><Phone className="size-3.5" aria-hidden />{c.topbar_phone_label}: {settings.phone}</a>
           </div>
         </div>
-        <div className="container-x pb-3 md:hidden"><SearchBox /></div>
-      </div>
-      <nav aria-label="প্রধান মেনু" className="hidden border-b border-line lg:block">
-        <div className="container-x flex items-center gap-7">
-          <NavLink to="/shop" end className={navCls}>সব খেজুর</NavLink>
-          {categories.map((c) => <NavLink key={c.id} to={`/category/${c.slug}`} className={navCls}>{c.name}</NavLink>)}
-          <span className="ml-auto" />
-          <NavLink to="/track-order" className={navCls}>অর্ডার ট্র্যাক</NavLink>
-          <NavLink to="/contact" className={navCls}>যোগাযোগ</NavLink>
+        <div className="border-b border-line">
+          <div className="container-x flex h-16 items-center gap-3 md:h-[76px] md:gap-6">
+            <IconButton label="মেনু খুলুন" className="-ml-2 lg:hidden" onClick={() => setMenu(true)}><Menu className="size-6" /></IconButton>
+            <Link to="/" className="shrink-0" aria-label="Barakah Global Mart হোম" onClick={() => { if (loc.pathname === '/' && !loc.search) window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Logo className="h-10 md:h-[52px]" /></Link>
+            <div className="mx-auto hidden max-w-xl flex-1 md:block"><SearchBox /></div>
+            <div className="ml-auto flex items-center md:ml-0">
+              <IconButton label={theme === 'dark' ? 'লাইট মোড' : 'ডার্ক মোড'} onClick={toggleTheme} className="hidden sm:inline-flex">{theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}</IconButton>
+              <Link to={accountTo} aria-label={user ? 'আমার অ্যাকাউন্ট' : 'লগইন'} className="hidden size-11 items-center justify-center rounded-full hover:bg-surface-2 sm:inline-flex"><User className="size-5" /></Link>
+              <Link to="/account/wishlist" aria-label={`উইশলিস্ট (${wishlist.length})`} className="relative hidden size-11 items-center justify-center rounded-full hover:bg-surface-2 sm:inline-flex">
+                <Heart className="size-5" />{wishlist.length > 0 && <span className="absolute right-0.5 top-0.5 flex min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-[11px] font-bold leading-5 text-date-900">{wishlist.length}</span>}
+              </Link>
+              <IconButton label={`কার্ট (${cartCount}টি পণ্য)`} badge={cartCount} onClick={() => setCartOpen(true)}><ShoppingBag className="size-5" /></IconButton>
+            </div>
+          </div>
+          <div className="container-x pb-3 md:hidden"><SearchBox /></div>
         </div>
-      </nav>
-
+        <nav aria-label="প্রধান মেনু" className="hidden border-b border-line lg:block">
+          <div className="container-x flex items-center gap-7">
+            <NavLink to="/shop" end className={navCls}>সব খেজুর</NavLink>
+            {categories.map((c) => <NavLink key={c.id} to={`/category/${c.slug}`} className={navCls}>{c.name}</NavLink>)}
+            <span className="ml-auto" />
+            <NavLink to="/track-order" className={navCls}>অর্ডার ট্র্যাক</NavLink>
+            <NavLink to="/contact" className={navCls}>যোগাযোগ</NavLink>
+          </div>
+        </nav>
+      </header>
+      {/* Outside the header: its backdrop-blur would size the fixed drawer to the header instead of the screen. */}
       {menu && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="animate-fade absolute inset-0 bg-brand-950/50" onClick={() => setMenu(false)} aria-hidden />
@@ -124,7 +126,7 @@ function Header() {
           </nav>
         </div>
       )}
-    </header>
+    </>
   )
 }
 
