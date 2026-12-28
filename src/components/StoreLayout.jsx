@@ -67,6 +67,7 @@ function Header() {
   const [menu, setMenu] = useState(false)
   const scrolled = useScrolled()
   const loc = useLocation()
+  const onAuth = /^\/(login|register)\/?$/.test(loc.pathname)   // these pages are dark-only, so no theme switch
   useEffect(() => setMenu(false), [loc.key]) // key also changes for a link to the current page
   const accountTo = user ? (['admin', 'manager', 'staff'].includes(user.role) ? '/admin' : '/account') : '/login'
   const navCls = ({ isActive }) => `relative py-3 text-[0.95rem] font-medium transition-colors hover:text-brand-800 dark:hover:text-link ${isActive ? 'text-brand-800 dark:text-link after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand-500' : 'text-ink-muted'}`
@@ -85,7 +86,7 @@ function Header() {
             <Link to="/" className="shrink-0" aria-label="Barakah Global Mart হোম" onClick={() => { if (loc.pathname === '/' && !loc.search) window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Logo className="h-10 md:h-[52px]" /></Link>
             <div className="mx-auto hidden max-w-xl flex-1 md:block"><SearchBox /></div>
             <div className="ml-auto flex items-center md:ml-0">
-              <IconButton label={theme === 'dark' ? 'লাইট মোড' : 'ডার্ক মোড'} onClick={toggleTheme} className="hidden sm:inline-flex">{theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}</IconButton>
+              {!onAuth && <IconButton label={theme === 'dark' ? 'লাইট মোড' : 'ডার্ক মোড'} onClick={toggleTheme} className="hidden sm:inline-flex">{theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}</IconButton>}
               <Link to={accountTo} aria-label={user ? 'আমার অ্যাকাউন্ট' : 'লগইন'} className="hidden size-11 items-center justify-center rounded-full hover:bg-surface-2 sm:inline-flex"><User className="size-5" /></Link>
               <Link to="/account/wishlist" aria-label={`উইশলিস্ট (${wishlist.length})`} className="relative hidden size-11 items-center justify-center rounded-full hover:bg-surface-2 sm:inline-flex">
                 <Heart className="size-5" />{wishlist.length > 0 && <span className="absolute right-0.5 top-0.5 flex min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-[11px] font-bold leading-5 text-date-900">{wishlist.length}</span>}
@@ -121,7 +122,7 @@ function Header() {
             </div>
             <div className="grid grid-cols-2 gap-2 border-t border-line p-3">
               <Button as={Link} to={accountTo} variant="secondary"><User className="size-4" />{user ? 'অ্যাকাউন্ট' : 'লগইন'}</Button>
-              <Button variant="secondary" onClick={toggleTheme}>{theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}{theme === 'dark' ? 'লাইট' : 'ডার্ক'}</Button>
+              {!onAuth && <Button variant="secondary" onClick={toggleTheme}>{theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}{theme === 'dark' ? 'লাইট' : 'ডার্ক'}</Button>}
             </div>
           </nav>
         </div>

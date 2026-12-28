@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { LayoutDashboard, Package, MapPin, Heart, UserCog, LogOut, Plus, Pencil, Trash2, Eye, EyeOff } from 'lucide-react'
 import api, { isDemo } from '../services/api'
@@ -13,12 +13,23 @@ export const STATUS_COLOR = { pending: 'amber', confirmed: 'blue', processing: '
 
 /* ---------- Auth ---------- */
 function AuthShell({ title, sub, children }) {
+  // Login and register are always dark: the whole page switches to the dark theme and goes back on leave.
+  useLayoutEffect(() => {
+    const el = document.documentElement; const prev = el.dataset.theme
+    el.dataset.theme = 'dark'
+    return () => { if (prev) el.dataset.theme = prev; else delete el.dataset.theme }
+  }, [])
+  // The glass card catches a soft light that follows the pointer.
+  const glow = (e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`) }
   return (
-    <div className="container-x flex justify-center py-12">
-      <div className="w-full max-w-md">
-        <Link to="/" className="mb-6 inline-block"><Logo className="h-12" /></Link>
-        <h1 className="text-3xl font-bold">{title}</h1>
-        {sub && <p className="mt-1 text-ink-muted">{sub}</p>}
+    <div className="auth-stage">
+      <div className="auth-photo" aria-hidden />
+      <div className="auth-aurora" aria-hidden><i /><i /><i /></div>
+      <div className="auth-grid" aria-hidden />
+      <div className="glass-card" onPointerMove={glow}>
+        <Link to="/" className="inline-block" aria-label="Barakah Global Mart হোম"><Logo className="h-12" /></Link>
+        <h1 className="mt-6 text-3xl font-bold text-white">{title}</h1>
+        {sub && <p className="mt-1.5 text-white/70">{sub}</p>}
         <div className="mt-6">{children}</div>
       </div>
     </div>
@@ -55,12 +66,12 @@ export function Login() {
     <AuthShell title="লগইন করুন" sub="অর্ডার দেখতে, ঠিকানা সেভ রাখতে ও দ্রুত চেকআউট করতে।">
       <Seo title="লগইন" noindex />
       {isDemo && (
-        <Alert type="info" className="mb-5">
+        <Alert type="info" className="glass-alert mb-5">
           <b>ডেমো অ্যাকাউন্ট:</b><br />অ্যাডমিন: admin@barakahglobalmart.com / admin123<br />কাস্টমার হিসেবে দেখতে নিচে নতুন অ্যাকাউন্ট খুলুন।
           <div className="mt-2 flex gap-2"><button type="button" className="underline" onClick={() => setF({ email: 'admin@barakahglobalmart.com', password: 'admin123' })}>অ্যাডমিন বসান</button></div>
         </Alert>
       )}
-      {err && <Alert type="error" className="mb-4">{err}</Alert>}
+      {err && <Alert type="error" className="glass-alert glass-alert-error mb-4">{err}</Alert>}
       <form onSubmit={submit} className="space-y-4">
         <Input label="ইমেইল বা মোবাইল নম্বর" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoComplete="username" />
         <PasswordInput label="পাসওয়ার্ড" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required autoComplete="current-password" />
@@ -88,7 +99,7 @@ export function Register() {
   return (
     <AuthShell title="অ্যাকাউন্ট খুলুন" sub="আগে এই নম্বরে অর্ডার করে থাকলে আগের অর্ডারগুলোও দেখতে পাবেন।">
       <Seo title="রেজিস্টার" noindex />
-      {err && <Alert type="error" className="mb-4">{err}</Alert>}
+      {err && <Alert type="error" className="glass-alert glass-alert-error mb-4">{err}</Alert>}
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Input label="নাম" value={f.name} onChange={up('name')} error={errors.name} required autoComplete="name" />
         <Input label="মোবাইল নম্বর" type="tel" value={f.phone} onChange={up('phone')} error={errors.phone} required autoComplete="tel" placeholder="01XXXXXXXXX" />
