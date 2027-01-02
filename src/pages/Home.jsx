@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShieldCheck, Truck, RefreshCcw, PackageCheck, Star, ChevronDown, Banknote } from 'lucide-react'
 import api from '../services/api'
@@ -7,8 +7,8 @@ import { Avatar, Button, Seo } from '../components/ui'
 import { ProductGrid, ProductCard, SectionHead } from '../components/product'
 import { faqs, ORIGINS } from '../data/seed'
 import { SITE_URL } from '../services/format'
-import { cms, safeHref } from '../services/cms'
-import { useHeroParallax } from '../components/motion'
+import { cms, heroSlides, safeHref } from '../services/cms'
+import HeroSlider from '../components/HeroSlider'
 
 const TEXTURE_STOPS = [
   { key: 'soft', label: 'নরম ও রসালো', hint: 'মুখে দিলেই গলে যায়, মিষ্টি বেশি', at: '8%' },
@@ -55,6 +55,11 @@ function TextureSpectrum({ products }) {
 }
 
 // Hero call-to-action: internal paths use the router, full URLs open normally. Invalid links render nothing.
+// The small hero image can be a link: site paths use the router, full URLs open normally.
+function SideLink({ href, className, children }) {
+  return /^https?:/i.test(href) ? <a href={href} className={className}>{children}</a> : <Link to={href} className={className}>{children}</Link>
+}
+
 function HeroButton({ to, children, ...rest }) {
   const href = safeHref(to)
   if (!href) return null
@@ -69,8 +74,9 @@ export default function Home() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [reviews, setReviews] = useState([])
-  const heroRef = useRef(null), heroImg = useRef(null), heroCopy = useRef(null)
-  useHeroParallax(heroRef, heroImg, heroCopy)
+  const slides = useMemo(() => heroSlides(c), [c])
+  const showText = c.hero_show_text !== '0'
+  const sideHref = safeHref(c.hero_side_link)
   useEffect(() => {
     api.catalog.products({ limit: 100, sort: 'popular' }).then((r) => setProducts(r.items)).finally(() => setLoading(false))
     api.catalog.latestReviews().then(setReviews).catch(() => {})
@@ -92,24 +98,34 @@ export default function Home() {
     <>
       <Seo path="/" description="আজওয়া, মেডজুল, সুক্কারি, মাবরুম, মাজাফাতি ও দেশি খেজুর — বাছাই করা প্রিমিয়াম খেজুর অনলাইনে অর্ডার করুন। ঢাকায় ২৪–৪৮ ঘণ্টায় ডেলিভারি, সারা দেশে ক্যাশ অন ডেলিভারি।" jsonLd={jsonLd} />
 
-      {/* HERO */}
-      <section ref={heroRef} className="on-dark relative isolate overflow-hidden bg-brand-950">
-        <picture>
-          <source media="(max-width: 767px)" srcSet={c.hero_image_mobile} />
-          <img src={c.hero_image} alt="" fetchpriority="high" width="1536" height="1024" ref={heroImg} className="hero-media absolute inset-0 -z-10 size-full object-cover object-[70%_center] md:object-center" />
-        </picture>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/70 to-brand-950/10 md:bg-gradient-to-r md:from-brand-950/95 md:via-brand-950/60 md:to-transparent" aria-hidden />
-        <div className="container-x flex min-h-[560px] items-end pb-12 pt-40 md:min-h-[600px] md:items-center md:py-20 lg:min-h-[640px]">
-          <div ref={heroCopy} className="hero-rise max-w-xl text-white">
-            <p className="mb-4 text-brand-200">{c.hero_eyebrow}</p>
-            <h1 className="text-[2.15rem] font-bold leading-[1.18] sm:text-5xl lg:text-[3.6rem] lg:leading-[1.12]">{c.hero_title}</h1>
-            <p className="mt-5 max-w-md text-lg text-brand-100">{c.hero_text}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <HeroButton to={c.hero_cta1_link} variant="white">{c.hero_cta1_label}</HeroButton>
-              <HeroButton to={c.hero_cta2_link} className="border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20">{c.hero_cta2_label}</HeroButton>
-            </div>
-          </div>
+      {/* HERO: a big slider (left) and a small one (right) inside the page margins, each changes every 5 s */}
+      <section aria-label="অফার ও নতুন আসা" className="container-x pt-4 md:pt-6">
+        <div className={`grid gap-3 md:gap-4 ${slides.side.length ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}>
+          <HeroSlider images={slides.main} phoneFirst={c.hero_image_mobile} label="প্রধান ব্যানার" className={`on-dark ${showText ? 'h-[460px] md:h-[440px] lg:h-[480px]' : 'h-[220px] sm:h-[320px] md:h-[440px] lg:h-[480px]'}`}>
+            {showText && (
+              <>
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/70 to-brand-950/10 md:bg-gradient-to-r md:from-brand-950/90 md:via-brand-950/55 md:to-transparent" aria-hidden />
+                <div className="flex h-full items-end p-6 pb-14 md:items-center md:p-10 lg:p-14">
+                  <div className="hero-rise max-w-xl text-white">
+                    <p className="mb-3 text-brand-200">{c.hero_eyebrow}</p>
+                    <h1 className="text-[2rem] font-bold leading-[1.18] sm:text-4xl lg:text-[2.9rem] lg:leading-[1.12]">{c.hero_title}</h1>
+                    <p className="mt-4 max-w-md text-base text-brand-100 lg:text-lg">{c.hero_text}</p>
+                    <div className="mt-6 flex flex-wrap gap-3">
+                      <HeroButton to={c.hero_cta1_link} variant="white">{c.hero_cta1_label}</HeroButton>
+                      <HeroButton to={c.hero_cta2_link} className="border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20">{c.hero_cta2_label}</HeroButton>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </HeroSlider>
+          {slides.side.length > 0 && (
+            sideHref
+              ? <SideLink href={sideHref} className="block h-[180px] sm:h-[260px] lg:h-auto"><HeroSlider images={slides.side} arrows={false} dots={false} label="ছোট ব্যানার" className="size-full" /></SideLink>
+              : <div className="h-[180px] sm:h-[260px] lg:h-auto"><HeroSlider images={slides.side} arrows={false} dots={false} label="ছোট ব্যানার" className="size-full" /></div>
+          )}
         </div>
+        {!showText && <h1 className="sr-only">{c.hero_title}</h1>}
       </section>
 
       {/* TRUST STRIP */}

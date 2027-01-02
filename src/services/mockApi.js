@@ -183,6 +183,58 @@ function setOrderStatus(id, status, note, user) {
   return clone(o)
 }
 
+/** Manual order entered by staff (mirror of create_manual_order() in server/api/routes/admin.php). */
+function createManualOrder(b, user) {
+  load()
+  const errors = {}
+  const phone = normalizePhone(b.phone)
+  const name = String(b.customer_name || '').trim(), addr = String(b.address_line || '').trim()
+  const method = b.payment_method || 'cod'; let pay = b.payment_status || 'unpaid'; const status = b.status || 'pending'
+  if (!name) errors.customer_name = 'নাম লিখুন'
+  if (!/^01[3-9]\d{8}$/.test(phone)) errors.phone = 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)'
+  if (!addr) errors.address_line = 'পূর্ণ ঠিকানা লিখুন'
+  if (!['inside', 'outside'].includes(b.shipping_zone)) errors.shipping_zone = 'ডেলিভারি এলাকা বেছে নিন'
+  if (!['cod', 'bkash', 'nagad'].includes(method)) errors.payment_method = 'পেমেন্ট পদ্ধতি বেছে নিন'
+  if (!['unpaid', 'paid'].includes(pay)) errors.payment_status = 'পেমেন্ট স্ট্যাটাস বেছে নিন'
+  if (!['pending', 'confirmed', 'processing', 'shipped', 'delivered'].includes(status)) errors.status = 'অর্ডার স্ট্যাটাস বেছে নিন'
+  const feeIn = b.shipping_fee === '' || b.shipping_fee == null ? null : Number(b.shipping_fee)
+  if (feeIn != null && (!(feeIn >= 0) || feeIn > 100000)) errors.shipping_fee = 'ডেলিভারি চার্জ সঠিক দিন'
+  const merged = new Map()
+  for (const it of b.items || []) {
+    const qty = Math.floor(Number(it.qty))
+    if (!(qty >= 1) || qty > 9999) { errors.items = 'প্রতিটি পণ্যের পরিমাণ কমপক্ষে ১ হতে হবে'; break }
+    merged.set(Number(it.variant_id), (merged.get(Number(it.variant_id)) || 0) + qty)
+  }
+  if (!merged.size && !errors.items) errors.items = 'কমপক্ষে একটি পণ্য যোগ করুন'
+  if (Object.keys(errors).length) throw new ApiError('ফর্মের তথ্য ঠিক করুন', 422, errors)
+  if (status === 'delivered' && method === 'cod') pay = 'paid'
+  const items = [...merged].map(([variant_id, qty]) => {
+    const x = findVariant(variant_id)
+    if (!x || !Number(x.p.is_active)) throw new ApiError('একটি পণ্য আর পাওয়া যাচ্ছে না', 409)
+    if (x.v.stock < qty) throw new ApiError(`${x.p.name} (${x.v.label}) — স্টকে আছে মাত্র ${x.v.stock}টি`, 409)
+    return { product_id: x.p.id, variant_id: x.v.id, product_name: x.p.name, variant_label: x.v.label, sku: x.v.sku, image: x.p.images[0], unit_price: Number(x.v.price), cost_price: Number(x.v.cost_price), qty, line_total: Number(x.v.price) * qty }
+  })
+  const subtotal = items.reduce((s, i) => s + i.line_total, 0)
+  const discount = Math.max(0, Math.min(Number(b.discount) || 0, subtotal))
+  const fee = feeIn ?? shippingFee(db.settings, b.shipping_zone, subtotal - discount)
+  let cust = db.users.find((u) => normalizePhone(u.phone) === phone)
+  if (!cust) { cust = { id: nextId(db.users), name, email: b.email || '', phone, password: null, role: 'customer', status: 'active', created_at: nowIso() }; db.users.push(cust) }
+  const id = nextId(db.orders); const created = new Date()
+  const order = {
+    id, order_number: orderNumber(id, created), user_id: cust.id, customer_name: name, phone, email: b.email || '',
+    shipping_zone: b.shipping_zone, city: b.city || '', area: b.area || '', address_line: addr,
+    items, subtotal, discount, shipping_fee: fee, total: subtotal - discount + fee, coupon_code: null,
+    payment_method: method, payment_status: pay, transaction_id: String(b.transaction_id || '').trim() || null,
+    status, notes: b.notes || '', stock_restored: 0, created_at: created.toISOString(), updated_at: created.toISOString(),
+    history: [{ status, note: `ম্যানুয়াল অর্ডার${b.source ? ` (${b.source})` : ''} — ${user?.name || ''}`, created_at: created.toISOString(), user_name: user?.name }],
+  }
+  items.forEach((i) => move(i.variant_id, 'sale', -i.qty, order.order_number, 'Manual order', user))
+  items.forEach((i) => { const p = db.products.find((p) => p.id === i.product_id); if (p) p.sold_count += i.qty })
+  db.orders.unshift(order)
+  save()
+  return clone(order)
+}
+
 /** Edit an open order (mirror of edit_order() in server/api/routes/admin.php). */
 function editOrder(id, b, user) {
   const o = db.orders.find((o) => o.id === Number(id))
@@ -599,6 +651,7 @@ export const mockApi = {
     remove: (resource, id) => call(() => { const u = requireAdmin(); if (resource === 'users' && Number(id) === u.id) throw new ApiError('নিজের অ্যাকাউন্ট ডিলিট করা যাবে না', 422); if (['orders', 'customers'].includes(resource) && u.role !== 'admin') throw new ApiError('শুধু অ্যাডমিন ডিলিট করতে পারেন', 403); if (resource === 'products' && u.role === 'staff') throw new ApiError('অনুমতি নেই', 403); return adminRemove(resource, id) }),
     updateOrderStatus: (id, { status, note }) => call(() => setOrderStatus(id, status, note, requireAdmin())),
     editOrder: (id, data) => call(() => editOrder(id, data, requireAdmin())),
+    createOrder: (data) => call(() => createManualOrder(data, requireAdmin())),
     updateOrderPayment: (id, data) => call(() => { requireAdmin(); const o = db.orders.find((o) => o.id === Number(id)); Object.assign(o, { payment_status: data.payment_status, transaction_id: data.transaction_id ?? o.transaction_id, updated_at: nowIso() }); save(); return clone(o) }),
     inventory: (params = {}) => call(() => {
       requireAdmin()

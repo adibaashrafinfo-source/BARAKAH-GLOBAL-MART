@@ -53,6 +53,7 @@ docs/           PRD, design system, deployment guide (বাংলা), code rev
 
 ## Admin features added later
 
+- **New order** (Admin → Orders → *New order*): type in orders that arrive by phone, Facebook page or WhatsApp. Pick products (stock is checked and reduced), customer, delivery area/charge, discount, payment and status; the order then behaves like any website order (invoice, timeline, customer account by phone number).
 - **Edit order** (Admin → Orders → open an order → *Edit order*): change quantities, add/remove products, customer phone/email, delivery address and zone, delivery charge, discount and note. Stock is adjusted automatically (and checked) and every change is written to the order timeline. Shipped orders keep their products fixed (contact, address and charges can still change); delivered, cancelled and returned orders are locked.
 - **Invoice** (`/invoice/<order id>`): a clean A4 page with **Print** and **Download PDF**. Customers open the same page from *My account → order → ইনভয়েস দেখুন*.
 - **Website content / CMS** (Admin → System → *Website content*, admin role): top-bar text and link, home hero image (desktop and phone), headline, supporting text, two call-to-action buttons, footer text, copyright line and social links (Facebook, Instagram, YouTube, TikTok, X, LinkedIn). Empty fields fall back to the built-in text. Stored in the existing `settings` table, so no extra migration.

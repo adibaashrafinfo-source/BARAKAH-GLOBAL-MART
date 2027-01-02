@@ -30,6 +30,7 @@ const Products = L(sales, 'Products')
 const ProductForm = L(sales, 'ProductForm')
 const Orders = L(sales, 'Orders')
 const OrderDetail = L(sales, 'OrderDetail')
+const OrderCreate = lazy(() => import('./admin/OrderCreate'))
 const Customers = L(sales, 'Customers')
 const CustomerDetail = L(sales, 'CustomerDetail')
 const Inventory = L(inv, 'Inventory')
@@ -80,6 +81,7 @@ export default function App() {
           <Route path="products/:id" element={<ProductForm />} />
           <Route path="categories" element={<Categories />} />
           <Route path="orders" element={<Orders />} />
+          <Route path="orders/new" element={<OrderCreate />} />
           <Route path="orders/:id" element={<OrderDetail />} />
           <Route path="customers" element={<Customers />} />
           <Route path="customers/:id" element={<CustomerDetail />} />

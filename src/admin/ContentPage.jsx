@@ -6,7 +6,7 @@ import { PageHead, Card, ImageField } from './kit'
 import { CMS_DEFAULTS, SOCIALS, cms, safeHref } from '../services/cms'
 import { SocialIcon } from '../components/social'
 
-const KEYS = [...Object.keys(CMS_DEFAULTS), ...SOCIALS.map((x) => x.key), 'whatsapp', 'hero_image', 'hero_image_mobile']
+const KEYS = [...Object.keys(CMS_DEFAULTS), ...SOCIALS.map((x) => x.key), 'whatsapp', 'hero_image', 'hero_image_mobile']   // CMS_DEFAULTS already lists the extra slides and side images
 const LINK_HINT = 'Start with / for a page on this site (e.g. /shop) or https:// for another site'
 
 /** Site content (CMS): top bar, hero, footer and social links. Blank fields fall back to the default text. */
@@ -19,7 +19,7 @@ export default function ContentPage() {
   const up = (k) => (e) => setS({ ...s, [k]: e.target.value })
   const set = (k) => (v) => setS({ ...s, [k]: v })
   const isAdmin = user.role === 'admin'
-  const bad = [...SOCIALS.map((x) => x.key), 'hero_cta1_link', 'hero_cta2_link', 'announcement_link', 'footer_credit_link'].find((k) => String(s[k] || '').trim() && !safeHref(s[k]))
+  const bad = [...SOCIALS.map((x) => x.key), 'hero_cta1_link', 'hero_cta2_link', 'hero_side_link', 'announcement_link', 'footer_credit_link'].find((k) => String(s[k] || '').trim() && !safeHref(s[k]))
   const save = async (e) => {
     e.preventDefault()
     if (bad) return toast('One of the links is not valid. Use https:// or start with /', 'error')
@@ -42,9 +42,26 @@ export default function ContentPage() {
           </div></Card>
 
           <Card title="Home page hero"><div className="grid gap-4 p-5 sm:grid-cols-2">
-            <ImageField label="Hero image (desktop)" value={s.hero_image || ''} onChange={set('hero_image')} className="sm:col-span-1" />
-            <ImageField label="Hero image (phone, optional)" value={s.hero_image_mobile || ''} onChange={set('hero_image_mobile')} className="sm:col-span-1" />
-            <p className="text-sm text-ink-subtle sm:col-span-2">Best size: 1600×1067 px (landscape), JPG/WEBP under 3 MB. Keep the subject on the right so the headline stays readable. If you skip the phone image, the desktop image is used.</p>
+            <div className="sm:col-span-2"><p className="text-sm font-semibold">Big banner (left) — up to 5 images, they change every 5 seconds</p>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <ImageField label="Image 1" value={s.hero_image || ''} onChange={set('hero_image')} />
+                <ImageField label="Image 1 for phones (optional)" value={s.hero_image_mobile || ''} onChange={set('hero_image_mobile')} />
+                {[2, 3, 4, 5].map((n) => <ImageField key={n} label={`Image ${n} (optional)`} value={s['hero_image_' + n] || ''} onChange={set('hero_image_' + n)} />)}
+              </div>
+              <p className="mt-2 text-sm text-ink-subtle">Best size 1600×920 px (landscape), JPG/WEBP under 3 MB. Only the first image has a phone version; the others are cropped to fit.</p>
+            </div>
+            <div className="sm:col-span-2 border-t border-line pt-4"><p className="text-sm font-semibold">Small banner (right) — up to 5 images, they change every 5 seconds</p>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <ImageField label="Image 1" value={s.hero_side_image || ''} onChange={set('hero_side_image')} />
+                {[2, 3, 4, 5].map((n) => <ImageField key={n} label={`Image ${n} (optional)`} value={s['hero_side_image_' + n] || ''} onChange={set('hero_side_image_' + n)} />)}
+              </div>
+              <p className="mt-2 text-sm text-ink-subtle">Best size 800×1000 px (portrait). On phones it sits under the big banner.</p>
+              <Input label="Small banner link (optional)" value={s.hero_side_link || ''} onChange={up('hero_side_link')} placeholder={ph('hero_side_link')} hint={LINK_HINT} className="mt-3" error={s.hero_side_link && !safeHref(s.hero_side_link) ? 'Link must start with https:// or /' : undefined} />
+            </div>
+            <label className="flex items-start gap-3 rounded-[var(--radius-md)] border border-line p-3 sm:col-span-2">
+              <input type="checkbox" className="mt-1 size-4 accent-[var(--primary)]" checked={(s.hero_show_text ?? '1') !== '0'} onChange={(e) => setS({ ...s, hero_show_text: e.target.checked ? '1' : '0' })} />
+              <span><span className="block text-sm font-medium">Show headline, text and buttons on the big banner</span><span className="block text-sm text-ink-subtle">Turn off if your banner images already have the text written on them.</span></span>
+            </label>
             <Input label="Small line above headline" value={s.hero_eyebrow || ''} onChange={up('hero_eyebrow')} placeholder={ph('hero_eyebrow')} className="sm:col-span-2" />
             <Input label="Headline" value={s.hero_title || ''} onChange={up('hero_title')} placeholder={ph('hero_title')} maxLength={90} className="sm:col-span-2" />
             <Textarea label="Supporting text" value={s.hero_text || ''} onChange={up('hero_text')} placeholder={ph('hero_text')} rows={3} maxLength={260} className="sm:col-span-2" />

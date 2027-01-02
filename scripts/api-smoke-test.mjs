@@ -64,6 +64,12 @@ await call('POST', '/admin/inventory/adjust', { variant_id: v.id, type: 'damage'
   const sAfter = await st(); if (sAfter !== sBefore - 2) fails.push(`edit: stock after qty 1->3 is ${sAfter}, want ${sBefore - 2}`)
   await call('PUT', '/admin/orders/' + id2, { items: [{ variant_id: v.id, qty: 2 }] }); const sDown = await st(); if (sDown !== sBefore - 1) fails.push(`edit: stock after qty 3->2 is ${sDown}, want ${sBefore - 1}`)
   await call('PUT', '/admin/orders/' + id2, { items: [{ variant_id: v.id, qty: 9000 }] }, 409)
+  // Manual order from the admin panel
+  await call('POST', '/admin/orders', {}, 422)
+  await call('POST', '/admin/orders', { customer_name: 'Manual Cust', phone: '01855556666', shipping_zone: 'inside', address_line: 'Savar', items: [{ variant_id: v.id, qty: 99999 }] }, 422)
+  const mo = await call('POST', '/admin/orders', { customer_name: 'Manual Cust', phone: '01855556666', shipping_zone: 'inside', address_line: 'Savar', payment_method: 'cod', status: 'confirmed', discount: 10, items: [{ variant_id: v.id, qty: 1 }] })
+  if (!mo?.order_number || mo.total !== mo.subtotal - mo.discount + mo.shipping_fee) fails.push('manual order total wrong')
+  await call('POST', '/admin/orders', { customer_name: 'x' }, 401, null)
   await call('PUT', '/admin/orders/' + id2, { items: [{ variant_id: v.id, qty: 99999 }] }, 422)
   await call('PUT', '/admin/orders/' + id2, { phone: '123' }, 422)
   await call('PUT', '/admin/orders/' + id2, { items: [] }, 422)

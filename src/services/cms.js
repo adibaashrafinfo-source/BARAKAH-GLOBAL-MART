@@ -6,6 +6,11 @@ export const CMS_DEFAULTS = {
   topbar_phone_label: 'অর্ডার করতে কল',
   hero_image: '/images/hero.webp',
   hero_image_mobile: '/images/hero-sm.webp',
+  hero_image_2: '', hero_image_3: '', hero_image_4: '', hero_image_5: '',          // more big slides (optional)
+  hero_side_image: '/images/orchard.webp',                                           // small image beside the big slider
+  hero_side_image_2: '', hero_side_image_3: '', hero_side_image_4: '', hero_side_image_5: '',
+  hero_side_link: '/shop',
+  hero_show_text: '1',                                                                // '0' = banners carry their own text
   hero_eyebrow: 'Shop Halal, Live Blessed',
   hero_title: 'খাঁটি খেজুর, ঘরে বসেই অর্ডার করুন',
   hero_text: '১৫ জাতের দেশি ও বিদেশি খেজুর, হাতে বাছাই করে ফুড-গ্রেড প্যাকে। ঢাকায় ২৪–৪৮ ঘণ্টায়, সারা দেশে ক্যাশ অন ডেলিভারি।',
@@ -37,6 +42,15 @@ export function cms(settings = {}) {
   for (const k of Object.keys(CMS_DEFAULTS)) { const v = settings[k]; out[k] = v == null || String(v).trim() === '' ? CMS_DEFAULTS[k] : String(v).trim() }
   if (!String(settings.hero_image_mobile || '').trim() && String(settings.hero_image || '').trim()) out.hero_image_mobile = out.hero_image   // one custom image serves both sizes
   return out
+}
+
+/** Images for the home hero: the big slider (first slide keeps its phone version) and the small side slider. */
+export function heroSlides(c) {
+  const pick = (keys) => keys.map((k) => c[k]).filter(Boolean)
+  return {
+    main: pick(['hero_image', 'hero_image_2', 'hero_image_3', 'hero_image_4', 'hero_image_5']),
+    side: pick(['hero_side_image', 'hero_side_image_2', 'hero_side_image_3', 'hero_side_image_4', 'hero_side_image_5']),
+  }
 }
 
 /** Only http(s) and site-relative links are rendered; anything else (javascript:, data:) is dropped. */

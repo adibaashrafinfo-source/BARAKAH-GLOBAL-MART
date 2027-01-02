@@ -76,6 +76,7 @@ export const httpApi = {
     remove: (resource, id) => del(`/admin/${resource}/${id}`),
     updateOrderStatus: (id, b) => post(`/admin/orders/${id}/status`, b),
     editOrder: (id, b) => put(`/admin/orders/${id}`, b),
+    createOrder: (b) => post('/admin/orders', b),
     updateOrderPayment: (id, b) => post(`/admin/orders/${id}/payment`, b),
     inventory: (params) => get('/admin/inventory', params),
     adjustStock: (b) => post('/admin/inventory/adjust', b),

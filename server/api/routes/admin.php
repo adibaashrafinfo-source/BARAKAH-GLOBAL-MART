@@ -25,9 +25,9 @@ function admin_routes(string $m, array $s): void {
         if ($m === 'PUT') {
             require_admin('admin');
             $allowed = ['store_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'address_en', 'shipping_inside_dhaka', 'shipping_outside_dhaka', 'free_shipping_min', 'bkash_number', 'nagad_number', 'cod_enabled', 'bkash_enabled', 'nagad_enabled', 'low_stock_default', 'facebook', 'announcement',
-                'announcement_link', 'topbar_phone_label', 'hero_image', 'hero_image_mobile', 'hero_eyebrow', 'hero_title', 'hero_text', 'hero_cta1_label', 'hero_cta1_link', 'hero_cta2_label', 'hero_cta2_link',
+                'announcement_link', 'topbar_phone_label', 'hero_image', 'hero_image_mobile', 'hero_image_2', 'hero_image_3', 'hero_image_4', 'hero_image_5', 'hero_side_image', 'hero_side_image_2', 'hero_side_image_3', 'hero_side_image_4', 'hero_side_image_5', 'hero_side_link', 'hero_show_text', 'hero_eyebrow', 'hero_title', 'hero_text', 'hero_cta1_label', 'hero_cta1_link', 'hero_cta2_label', 'hero_cta2_link',
                 'footer_about', 'footer_news_title', 'footer_news_text', 'footer_copyright', 'footer_credit_prefix', 'footer_credit_text', 'footer_credit_link', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
-            $linkKeys = ['announcement_link', 'footer_credit_link', 'hero_image', 'hero_image_mobile', 'hero_cta1_link', 'hero_cta2_link', 'facebook', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
+            $linkKeys = ['announcement_link', 'footer_credit_link', 'hero_image', 'hero_image_mobile', 'hero_image_2', 'hero_image_3', 'hero_image_4', 'hero_image_5', 'hero_side_image', 'hero_side_image_2', 'hero_side_image_3', 'hero_side_image_4', 'hero_side_image_5', 'hero_side_link', 'hero_cta1_link', 'hero_cta2_link', 'facebook', 'instagram', 'youtube', 'tiktok', 'twitter', 'linkedin'];
             $in = pick(body(), $allowed);
             foreach ($in as $k => $v) {
                 if ($v !== null && !is_scalar($v)) throw new ApiError("ভুল মান ($k)", 422);
@@ -83,6 +83,8 @@ function admin_routes(string $m, array $s): void {
             json(['items' => shape_orders(all("SELECT * FROM orders WHERE $where ORDER BY id DESC LIMIT $limit OFFSET $off", $p)), 'total' => (int) val("SELECT COUNT(*) FROM orders WHERE $where", $p), 'page' => $page, 'limit' => $limit]);
         }
         if ($m === 'GET' && $id) { $o = load_order($id); if (!$o) throw new ApiError('অর্ডার পাওয়া যায়নি', 404); json($o); }
+        // Manual order typed in by staff (orders that arrive by phone, Facebook page, WhatsApp...).
+        if ($m === 'POST' && !$id) json(create_manual_order(body(), require_admin('manager')));
         if ($m === 'POST' && $id && $act === 'status') json(set_order_status($id, body()['status'] ?? '', (string) (body()['note'] ?? ''), $u));
         // Edit an order: contact, address, delivery fee, discount and item quantities (stock follows every change).
         if ($m === 'PUT' && $id && !$act) json(edit_order($id, body(), require_admin('manager')));
@@ -281,6 +283,76 @@ function set_order_status(int $id, string $status, string $note, array $u): arra
         $pdo->commit();
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
     return load_order($id);
+}
+
+/**
+ * Manual order from the admin panel. Same stock rules as checkout (rows locked, no overselling, stock_move 'sale'),
+ * but the staff member picks status, payment and discount, and the order is never attached to the logged-in admin:
+ * it belongs to the customer found (or created) by phone number.
+ */
+function create_manual_order(array $b, array $u): array {
+    $e = [];
+    $name = txt($b['customer_name'] ?? ''); $phone = normalize_phone($b['phone'] ?? ''); $addr = txt($b['address_line'] ?? '');
+    $zone = txt($b['shipping_zone'] ?? ''); $method = txt($b['payment_method'] ?? 'cod'); $pay = txt($b['payment_status'] ?? 'unpaid');
+    $status = txt($b['status'] ?? 'pending'); $txid = txt($b['transaction_id'] ?? '');
+    $source = mb_substr(txt($b['source'] ?? ''), 0, 40);
+    $fee = isset($b['shipping_fee']) && is_numeric($b['shipping_fee']) ? (float) $b['shipping_fee'] : null;
+    if ($name === '') $e['customer_name'] = 'নাম লিখুন';
+    if (!valid_phone($phone)) $e['phone'] = 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)';
+    if ($addr === '') $e['address_line'] = 'পূর্ণ ঠিকানা লিখুন';
+    if (!in_array($zone, ['inside', 'outside'], true)) $e['shipping_zone'] = 'ডেলিভারি এলাকা বেছে নিন';
+    if (!in_array($method, ['cod', 'bkash', 'nagad'], true)) $e['payment_method'] = 'পেমেন্ট পদ্ধতি বেছে নিন';
+    if (!in_array($pay, ['unpaid', 'paid'], true)) $e['payment_status'] = 'পেমেন্ট স্ট্যাটাস বেছে নিন';
+    if (!in_array($status, ['pending', 'confirmed', 'processing', 'shipped', 'delivered'], true)) $e['status'] = 'অর্ডার স্ট্যাটাস বেছে নিন';
+    if ($fee !== null && ($fee < 0 || $fee > 100000)) $e['shipping_fee'] = 'ডেলিভারি চার্জ সঠিক দিন';
+    $wanted = [];
+    if (isset($b['items']) && is_array($b['items'])) {
+        foreach ($b['items'] as $it) {
+            if (!is_array($it)) continue;
+            $vid = (int) ($it['variant_id'] ?? 0); $qty = (int) ($it['qty'] ?? 0);
+            if ($vid <= 0 || $qty < 1 || $qty > 9999) { $e['items'] = 'প্রতিটি পণ্যের পরিমাণ কমপক্ষে ১ হতে হবে'; break; }
+            $wanted[$vid] = ($wanted[$vid] ?? 0) + $qty;
+        }
+    }
+    if (!$wanted && !isset($e['items'])) $e['items'] = 'কমপক্ষে একটি পণ্য যোগ করুন';
+    if ($e) throw new ApiError('ফর্মের তথ্য ঠিক করুন', 422, $e);
+    if ($status === 'delivered' && $method === 'cod') $pay = 'paid';
+    $settings = settings_all();
+
+    $pdo = db(); $pdo->beginTransaction();
+    try {
+        $items = []; $subtotal = 0;
+        foreach ($wanted as $vid => $qty) {
+            $v = one('SELECT v.*, p.name AS pname, p.images, p.is_active AS p_active FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.id = ? FOR UPDATE', [$vid]);
+            if (!$v || !(int) $v['p_active'] || !(int) $v['is_active']) throw new ApiError('একটি পণ্য আর পাওয়া যাচ্ছে না', 409);
+            if ((int) $v['stock'] < $qty) throw new ApiError("{$v['pname']} ({$v['label']}) — স্টকে আছে মাত্র {$v['stock']}টি", 409);
+            $line = (float) $v['price'] * $qty; $subtotal += $line;
+            $items[] = ['product_id' => (int) $v['product_id'], 'variant_id' => (int) $v['id'], 'product_name' => $v['pname'], 'variant_label' => $v['label'], 'sku' => $v['sku'], 'image' => (json_decode($v['images'] ?: '[]', true)[0] ?? null), 'unit_price' => (float) $v['price'], 'cost_price' => (float) $v['cost_price'], 'qty' => $qty, 'line_total' => $line];
+        }
+        $discount = isset($b['discount']) && is_numeric($b['discount']) ? max(0, min((float) $b['discount'], $subtotal)) : 0;
+        if ($fee === null) $fee = shipping_fee($settings, $zone, $subtotal - $discount);
+
+        $user = one('SELECT id FROM users WHERE phone = ? LIMIT 1', [$phone]);
+        if (!$user) $user = ['id' => insert('users', ['name' => mb_substr($name, 0, 120), 'email' => txt($b['email'] ?? '') ?: null, 'phone' => $phone, 'password_hash' => null, 'role' => 'customer', 'status' => 'active', 'created_at' => now()])];
+        $oid = insert('orders', [
+            'order_number' => 'TMP-' . bin2hex(random_bytes(6)), 'user_id' => $user['id'],
+            'customer_name' => mb_substr($name, 0, 120), 'phone' => $phone, 'email' => txt($b['email'] ?? '') ?: null,
+            'shipping_zone' => $zone, 'city' => mb_substr(txt($b['city'] ?? ''), 0, 80), 'area' => mb_substr(txt($b['area'] ?? ''), 0, 120), 'address_line' => mb_substr($addr, 0, 500),
+            'subtotal' => $subtotal, 'discount' => $discount, 'shipping_fee' => $fee, 'total' => $subtotal - $discount + $fee, 'coupon_code' => null,
+            'payment_method' => $method, 'payment_status' => $pay, 'transaction_id' => $txid !== '' ? mb_substr($txid, 0, 80) : null,
+            'status' => $status, 'notes' => mb_substr(txt($b['notes'] ?? ''), 0, 1000), 'stock_restored' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $number = 'BGM-' . gmdate('ym') . '-' . (1000 + $oid);
+        q('UPDATE orders SET order_number = ? WHERE id = ?', [$number, $oid]);
+        foreach ($items as $i) {
+            insert('order_items', [...$i, 'order_id' => $oid]);
+            stock_move($i['variant_id'], 'sale', -$i['qty'], $number, 'Manual order', $u);
+            q('UPDATE products SET sold_count = sold_count + ? WHERE id = ?', [$i['qty'], $i['product_id']]);
+        }
+        insert('order_status_history', ['order_id' => $oid, 'status' => $status, 'note' => mb_substr('ম্যানুয়াল অর্ডার' . ($source !== '' ? " ($source)" : '') . ' — ' . $u['name'], 0, 500), 'user_id' => $u['id'], 'created_at' => now()]);
+        $pdo->commit();
+    } catch (Throwable $ex) { $pdo->rollBack(); throw $ex; }
+    return load_order($oid);
 }
 
 /**

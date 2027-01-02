@@ -228,7 +228,7 @@ export function Orders() {
   }
   return (
     <div>
-      <PageHead title="Orders" sub={`${data.total} orders`} actions={<Button variant="secondary" onClick={exportCsv}><Download className="size-4" />Export CSV</Button>} />
+      <PageHead title="Orders" sub={`${data.total} orders`} actions={<><Button variant="secondary" onClick={exportCsv}><Download className="size-4" />Export CSV</Button><Button onClick={() => nav('/admin/orders/new')}><Plus className="size-4" />New order</Button></>} />
       <div className="scrollbar-none mb-3 flex gap-1 overflow-x-auto">
         {[['', 'All'], ...Object.entries(ORDER_STATUSES)].map(([k, l]) => (
           <button key={k} onClick={() => set('status', k)} className={`min-h-9 shrink-0 rounded-full px-3.5 text-sm font-medium ${params.status === k ? 'bg-brand-800 text-white' : 'bg-surface text-ink-muted hover:text-ink'}`}>{l}</button>
