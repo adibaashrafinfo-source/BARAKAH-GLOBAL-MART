@@ -19,7 +19,7 @@ export default function ContentPage() {
   const up = (k) => (e) => setS({ ...s, [k]: e.target.value })
   const set = (k) => (v) => setS({ ...s, [k]: v })
   const isAdmin = user.role === 'admin'
-  const bad = [...SOCIALS.map((x) => x.key), 'hero_cta1_link', 'hero_cta2_link', 'hero_side_link', 'announcement_link', 'footer_credit_link'].find((k) => String(s[k] || '').trim() && !safeHref(s[k]))
+  const bad = [...SOCIALS.map((x) => x.key), 'hero_cta1_link', 'hero_cta2_link', 'hero_side_link', 'hero_cta_link_2', 'hero_cta_link_3', 'hero_cta_link_4', 'hero_cta_link_5', 'announcement_link', 'footer_credit_link'].find((k) => String(s[k] || '').trim() && !safeHref(s[k]))
   const save = async (e) => {
     e.preventDefault()
     if (bad) return toast('One of the links is not valid. Use https:// or start with /', 'error')
@@ -41,34 +41,46 @@ export default function ContentPage() {
             <Input label="Phone label" value={s.topbar_phone_label || ''} onChange={up('topbar_phone_label')} placeholder={ph('topbar_phone_label')} hint="Shown before the phone number on desktop" className="sm:col-span-2" />
           </div></Card>
 
-          <Card title="Home page hero"><div className="grid gap-4 p-5 sm:grid-cols-2">
-            <div className="sm:col-span-2"><p className="text-sm font-semibold">Big banner (left) — up to 5 images, they change every 5 seconds</p>
+          <Card title="Home page hero — big banner slides"><div className="space-y-3 p-5">
+            <p className="text-sm text-ink-subtle">Up to 5 slides, they change every 5 seconds (customers can also click the arrows or dots). Each slide can have its own headline, sub-headline and button. A slide with no text shows just the picture, so use that for banners that already have text on them.</p>
+            <details open className="rounded-[var(--radius-md)] border border-line p-4">
+              <summary className="cursor-pointer text-sm font-semibold">Slide 1</summary>
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                <ImageField label="Image 1" value={s.hero_image || ''} onChange={set('hero_image')} />
-                <ImageField label="Image 1 for phones (optional)" value={s.hero_image_mobile || ''} onChange={set('hero_image_mobile')} />
-                {[2, 3, 4, 5].map((n) => <ImageField key={n} label={`Image ${n} (optional)`} value={s['hero_image_' + n] || ''} onChange={set('hero_image_' + n)} />)}
+                <ImageField label="Image" value={s.hero_image || ''} onChange={set('hero_image')} />
+                <ImageField label="Image for phones (optional)" value={s.hero_image_mobile || ''} onChange={set('hero_image_mobile')} />
+                <label className="flex items-start gap-3 rounded-[var(--radius-md)] border border-line p-3 sm:col-span-2">
+                  <input type="checkbox" className="mt-1 size-4 accent-[var(--primary)]" checked={(s.hero_show_text ?? '1') !== '0'} onChange={(e) => setS({ ...s, hero_show_text: e.target.checked ? '1' : '0' })} />
+                  <span><span className="block text-sm font-medium">Show headline, text and buttons on slide 1</span><span className="block text-sm text-ink-subtle">Turn off if the picture already has the text written on it.</span></span>
+                </label>
+                <Input label="Small line above headline" value={s.hero_eyebrow || ''} onChange={up('hero_eyebrow')} placeholder={ph('hero_eyebrow')} className="sm:col-span-2" />
+                <Input label="Headline" value={s.hero_title || ''} onChange={up('hero_title')} placeholder={ph('hero_title')} maxLength={90} className="sm:col-span-2" />
+                <Textarea label="Sub-headline" value={s.hero_text || ''} onChange={up('hero_text')} placeholder={ph('hero_text')} rows={3} maxLength={260} className="sm:col-span-2" />
+                <Input label="Main button text (CTA)" value={s.hero_cta1_label || ''} onChange={up('hero_cta1_label')} placeholder={ph('hero_cta1_label')} />
+                <Input label="Main button link" value={s.hero_cta1_link || ''} onChange={up('hero_cta1_link')} placeholder={ph('hero_cta1_link')} error={s.hero_cta1_link && !safeHref(s.hero_cta1_link) ? 'Link must start with https:// or /' : undefined} />
+                <Input label="Second button text" value={s.hero_cta2_label || ''} onChange={up('hero_cta2_label')} placeholder={ph('hero_cta2_label')} />
+                <Input label="Second button link" value={s.hero_cta2_link || ''} onChange={up('hero_cta2_link')} placeholder={ph('hero_cta2_link')} error={s.hero_cta2_link && !safeHref(s.hero_cta2_link) ? 'Link must start with https:// or /' : undefined} />
               </div>
-              <p className="mt-2 text-sm text-ink-subtle">Best size 1970×790 px (wide, 5:2), any JPG/PNG/WEBP (big files are shrunk automatically). Keep text away from the far left/right edges. Only the first image has a phone version; the others are cropped to fit.</p>
-            </div>
-            <div className="sm:col-span-2 border-t border-line pt-4"><p className="text-sm font-semibold">Small banner (right) — up to 5 images, they change every 5 seconds</p>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                <ImageField label="Image 1" value={s.hero_side_image || ''} onChange={set('hero_side_image')} />
-                {[2, 3, 4, 5].map((n) => <ImageField key={n} label={`Image ${n} (optional)`} value={s['hero_side_image_' + n] || ''} onChange={set('hero_side_image_' + n)} />)}
-              </div>
-              <p className="mt-2 text-sm text-ink-subtle">Best size 960×790 px (almost square). On phones it sits under the big banner.</p>
-              <Input label="Small banner link (optional)" value={s.hero_side_link || ''} onChange={up('hero_side_link')} placeholder={ph('hero_side_link')} hint={LINK_HINT} className="mt-3" error={s.hero_side_link && !safeHref(s.hero_side_link) ? 'Link must start with https:// or /' : undefined} />
-            </div>
-            <label className="flex items-start gap-3 rounded-[var(--radius-md)] border border-line p-3 sm:col-span-2">
-              <input type="checkbox" className="mt-1 size-4 accent-[var(--primary)]" checked={(s.hero_show_text ?? '1') !== '0'} onChange={(e) => setS({ ...s, hero_show_text: e.target.checked ? '1' : '0' })} />
-              <span><span className="block text-sm font-medium">Show headline, text and buttons on the big banner</span><span className="block text-sm text-ink-subtle">Turn off if your banner images already have the text written on them.</span></span>
-            </label>
-            <Input label="Small line above headline" value={s.hero_eyebrow || ''} onChange={up('hero_eyebrow')} placeholder={ph('hero_eyebrow')} className="sm:col-span-2" />
-            <Input label="Headline" value={s.hero_title || ''} onChange={up('hero_title')} placeholder={ph('hero_title')} maxLength={90} className="sm:col-span-2" />
-            <Textarea label="Supporting text" value={s.hero_text || ''} onChange={up('hero_text')} placeholder={ph('hero_text')} rows={3} maxLength={260} className="sm:col-span-2" />
-            <Input label="Main button text" value={s.hero_cta1_label || ''} onChange={up('hero_cta1_label')} placeholder={ph('hero_cta1_label')} />
-            <Input label="Main button link" value={s.hero_cta1_link || ''} onChange={up('hero_cta1_link')} placeholder={ph('hero_cta1_link')} error={s.hero_cta1_link && !safeHref(s.hero_cta1_link) ? 'Link must start with https:// or /' : undefined} />
-            <Input label="Second button text" value={s.hero_cta2_label || ''} onChange={up('hero_cta2_label')} placeholder={ph('hero_cta2_label')} />
-            <Input label="Second button link" value={s.hero_cta2_link || ''} onChange={up('hero_cta2_link')} placeholder={ph('hero_cta2_link')} error={s.hero_cta2_link && !safeHref(s.hero_cta2_link) ? 'Link must start with https:// or /' : undefined} />
+            </details>
+            {[2, 3, 4, 5].map((n) => (
+              <details key={n} open={!!(s['hero_image_' + n] || s['hero_title_' + n])} className="rounded-[var(--radius-md)] border border-line p-4">
+                <summary className="cursor-pointer text-sm font-semibold">Slide {n} <span className="font-normal text-ink-subtle">{s['hero_image_' + n] ? '' : '(empty)'}</span></summary>
+                <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                  <ImageField label="Image" value={s['hero_image_' + n] || ''} onChange={set('hero_image_' + n)} className="sm:col-span-2" />
+                  <Input label="Headline (optional)" value={s['hero_title_' + n] || ''} onChange={up('hero_title_' + n)} maxLength={90} className="sm:col-span-2" />
+                  <Textarea label="Sub-headline (optional)" value={s['hero_text_' + n] || ''} onChange={up('hero_text_' + n)} rows={2} maxLength={260} className="sm:col-span-2" />
+                  <Input label="Button text (CTA, optional)" value={s['hero_cta_label_' + n] || ''} onChange={up('hero_cta_label_' + n)} />
+                  <Input label="Button link" value={s['hero_cta_link_' + n] || ''} onChange={up('hero_cta_link_' + n)} placeholder="/shop" error={s['hero_cta_link_' + n] && !safeHref(s['hero_cta_link_' + n]) ? 'Link must start with https:// or /' : undefined} />
+                </div>
+              </details>
+            ))}
+            <p className="text-sm text-ink-subtle">Best picture size 1970×790 px (wide, 5:2), any JPG/PNG/WEBP (big files are shrunk automatically). With text on the slide, keep the right side of the picture for the product — the text sits on the left.</p>
+          </div></Card>
+
+          <Card title="Home page hero — small banner (right)"><div className="grid gap-4 p-5 sm:grid-cols-2">
+            <p className="text-sm text-ink-subtle sm:col-span-2">Up to 5 images, they change every 5 seconds. Best size 960×790 px (almost square). On phones it sits under the big banner.</p>
+            <ImageField label="Image 1" value={s.hero_side_image || ''} onChange={set('hero_side_image')} />
+            {[2, 3, 4, 5].map((n) => <ImageField key={n} label={`Image ${n} (optional)`} value={s['hero_side_image_' + n] || ''} onChange={set('hero_side_image_' + n)} />)}
+            <Input label="Small banner link (optional)" value={s.hero_side_link || ''} onChange={up('hero_side_link')} placeholder={ph('hero_side_link')} hint={LINK_HINT} className="sm:col-span-2" error={s.hero_side_link && !safeHref(s.hero_side_link) ? 'Link must start with https:// or /' : undefined} />
           </div></Card>
         </div>
 

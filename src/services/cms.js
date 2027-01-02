@@ -7,6 +7,11 @@ export const CMS_DEFAULTS = {
   hero_image: '/images/hero.webp',
   hero_image_mobile: '/images/hero-sm.webp',
   hero_image_2: '', hero_image_3: '', hero_image_4: '', hero_image_5: '',          // more big slides (optional)
+  // per-slide text for slides 2-5 (slide 1 uses the headline/text/buttons above); a slide with none of these shows only its picture
+  hero_title_2: '', hero_text_2: '', hero_cta_label_2: '', hero_cta_link_2: '',
+  hero_title_3: '', hero_text_3: '', hero_cta_label_3: '', hero_cta_link_3: '',
+  hero_title_4: '', hero_text_4: '', hero_cta_label_4: '', hero_cta_link_4: '',
+  hero_title_5: '', hero_text_5: '', hero_cta_label_5: '', hero_cta_link_5: '',
   hero_side_image: '/images/orchard.webp',                                           // small image beside the big slider
   hero_side_image_2: '', hero_side_image_3: '', hero_side_image_4: '', hero_side_image_5: '',
   hero_side_link: '/shop',
@@ -44,13 +49,20 @@ export function cms(settings = {}) {
   return out
 }
 
-/** Images for the home hero: the big slider (first slide keeps its phone version) and the small side slider. */
-export function heroSlides(c) {
-  const pick = (keys) => keys.map((k) => c[k]).filter(Boolean)
-  return {
-    main: pick(['hero_image', 'hero_image_2', 'hero_image_3', 'hero_image_4', 'hero_image_5']),
-    side: pick(['hero_side_image', 'hero_side_image_2', 'hero_side_image_3', 'hero_side_image_4', 'hero_side_image_5']),
-  }
+/** Home hero slides. Slide 1 uses the main headline/text/buttons; slides 2-5 use their own (a slide with no text shows just its picture). */
+export function heroSlides(c, showFirstText = true) {
+  const main = []
+  ;['hero_image', 'hero_image_2', 'hero_image_3', 'hero_image_4', 'hero_image_5'].forEach((k, i) => {
+    if (!c[k]) return
+    const n = i + 1
+    const copy = n === 1
+      ? (showFirstText ? { eyebrow: c.hero_eyebrow, title: c.hero_title, text: c.hero_text, buttons: [[c.hero_cta1_label, c.hero_cta1_link, true], [c.hero_cta2_label, c.hero_cta2_link, false]] } : null)
+      : ((c['hero_title_' + n] || c['hero_text_' + n] || c['hero_cta_label_' + n])
+        ? { title: c['hero_title_' + n], text: c['hero_text_' + n], buttons: [[c['hero_cta_label_' + n], c['hero_cta_link_' + n], true]] } : null)
+    main.push({ src: c[k], copy })
+  })
+  const side = ['hero_side_image', 'hero_side_image_2', 'hero_side_image_3', 'hero_side_image_4', 'hero_side_image_5'].map((k) => c[k]).filter(Boolean)
+  return { main, side }
 }
 
 /** Only http(s) and site-relative links are rendered; anything else (javascript:, data:) is dropped. */

@@ -8,7 +8,7 @@ const EVERY = 5000   // ms between slides
  * on it or the tab is hidden, and never auto-plays for people who asked for reduced motion.
  * `phoneFirst` is an optional smaller image for the first slide on phones. `children` sit above the images.
  */
-export default function HeroSlider({ images, phoneFirst, arrows = true, dots = true, label, className = '', children }) {
+export default function HeroSlider({ images, overlays = [], phoneFirst, arrows = true, dots = true, label, className = '', children }) {
   const [i, setI] = useState(0)
   const [hold, setHold] = useState(false)
   const n = images.length
@@ -36,6 +36,9 @@ export default function HeroSlider({ images, phoneFirst, arrows = true, dots = t
           <img src={src} alt="" width="1600" height="900" loading={k === 0 ? 'eager' : 'lazy'} fetchpriority={k === 0 ? 'high' : undefined} decoding="async"
             className={`absolute inset-0 -z-10 size-full object-cover transition-opacity duration-700 ease-out ${k === i ? 'opacity-100' : 'opacity-0'}`} />
         </picture>
+      ))}
+      {overlays.map((node, k) => node && (
+        <div key={k} aria-hidden={k !== i} inert={k !== i ? '' : undefined} className={`absolute inset-0 transition-[opacity,visibility] duration-700 ${k === i ? 'slide-on visible opacity-100' : 'slide-off invisible opacity-0'}`}>{node}</div>
       ))}
       {children}
       {arrows && n > 1 && (

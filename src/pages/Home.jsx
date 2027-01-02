@@ -60,6 +60,29 @@ function SideLink({ href, className, children }) {
   return /^https?:/i.test(href) ? <a href={href} className={className}>{children}</a> : <Link to={href} className={className}>{children}</Link>
 }
 
+/** Headline, text and buttons laid over one hero slide. Empty parts are skipped. */
+function SlideCopy({ copy, first }) {
+  const Title = first ? 'h1' : 'h2'
+  const btns = (copy.buttons || []).filter(([label, href]) => label && safeHref(href))
+  return (
+    <>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/85 to-brand-950/45 md:bg-gradient-to-r md:from-brand-950/95 md:via-brand-950/75 md:via-55% md:to-transparent" aria-hidden />
+      <div className="flex h-full items-end p-6 pb-14 md:items-center md:p-10 lg:p-14">
+        <div className="hero-rise max-w-xl text-white">
+          {copy.eyebrow && <p className="mb-3 text-brand-200">{copy.eyebrow}</p>}
+          {copy.title && <Title className="text-[2rem] font-bold leading-[1.18] sm:text-4xl lg:text-[2.9rem] lg:leading-[1.12]">{copy.title}</Title>}
+          {copy.text && <p className="mt-4 max-w-md text-base text-brand-100 lg:text-lg">{copy.text}</p>}
+          {btns.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {btns.map(([label, href, primary]) => <HeroButton key={label} to={href} {...(primary ? { variant: 'white' } : { className: 'border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20' })}>{label}</HeroButton>)}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
 function HeroButton({ to, children, ...rest }) {
   const href = safeHref(to)
   if (!href) return null
@@ -74,8 +97,9 @@ export default function Home() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [reviews, setReviews] = useState([])
-  const slides = useMemo(() => heroSlides(c), [c])
-  const showText = c.hero_show_text !== '0'
+  const slides = useMemo(() => heroSlides(c, c.hero_show_text !== '0'), [c])
+  const hasCopy = slides.main.some((x) => x.copy)
+  const h1InSlide = !!slides.main[0]?.copy   // otherwise a hidden h1 keeps the page heading for search engines and screen readers
   const sideHref = safeHref(c.hero_side_link)
   useEffect(() => {
     api.catalog.products({ limit: 100, sort: 'popular' }).then((r) => setProducts(r.items)).finally(() => setLoading(false))
@@ -101,31 +125,14 @@ export default function Home() {
       {/* HERO: a big slider (left) and a small one (right) inside the page margins, each changes every 5 s */}
       <section aria-label="অফার ও নতুন আসা" className="container-x pt-4 md:pt-6">
         <div className={`grid gap-3 md:gap-4 ${slides.side.length ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}>
-          <HeroSlider images={slides.main} phoneFirst={c.hero_image_mobile} label="প্রধান ব্যানার" className={`on-dark ${showText ? 'h-[460px] md:h-[400px] lg:h-auto lg:min-h-[400px] lg:aspect-[5/2]' : 'aspect-[16/9] md:aspect-[5/2]'}`}>
-            {showText && (
-              <>
-                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/85 to-brand-950/45 md:bg-gradient-to-r md:from-brand-950/95 md:via-brand-950/75 md:via-55% md:to-transparent" aria-hidden />
-                <div className="flex h-full items-end p-6 pb-14 md:items-center md:p-10 lg:p-14">
-                  <div className="hero-rise max-w-xl text-white">
-                    <p className="mb-3 text-brand-200">{c.hero_eyebrow}</p>
-                    <h1 className="text-[2rem] font-bold leading-[1.18] sm:text-4xl lg:text-[2.9rem] lg:leading-[1.12]">{c.hero_title}</h1>
-                    <p className="mt-4 max-w-md text-base text-brand-100 lg:text-lg">{c.hero_text}</p>
-                    <div className="mt-6 flex flex-wrap gap-3">
-                      <HeroButton to={c.hero_cta1_link} variant="white">{c.hero_cta1_label}</HeroButton>
-                      <HeroButton to={c.hero_cta2_link} className="border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20">{c.hero_cta2_label}</HeroButton>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-          </HeroSlider>
+          <HeroSlider images={slides.main.map((x) => x.src)} overlays={slides.main.map((x, k) => x.copy && <SlideCopy copy={x.copy} first={k === 0} />)} phoneFirst={c.hero_image_mobile} label="প্রধান ব্যানার" className={`on-dark ${hasCopy ? 'h-[460px] md:h-[400px]' : 'aspect-[16/9] md:aspect-[5/2]'}`} />
           {slides.side.length > 0 && (
             sideHref
               ? <SideLink href={sideHref} className="block aspect-[16/9] sm:aspect-[2/1] lg:aspect-auto"><HeroSlider images={slides.side} arrows={false} dots={false} label="ছোট ব্যানার" className="size-full" /></SideLink>
               : <div className="aspect-[16/9] sm:aspect-[2/1] lg:aspect-auto"><HeroSlider images={slides.side} arrows={false} dots={false} label="ছোট ব্যানার" className="size-full" /></div>
           )}
         </div>
-        {!showText && <h1 className="sr-only">{c.hero_title}</h1>}
+        {!h1InSlide && <h1 className="sr-only">{c.hero_title}</h1>}
       </section>
 
       {/* TRUST STRIP */}
