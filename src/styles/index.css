@@ -173,11 +173,12 @@
 @layer components {
   .container-x {
     width: 100%;
-    max-width: 1280px;
+    max-width: 1560px;   /* wide screens: side margins stay around 11% like the reference shop */
     margin-inline: auto;
     padding-inline: 1rem;
   }
   @media (min-width: 768px) { .container-x { padding-inline: 1.5rem; } }
+  @media (min-width: 1280px) { .container-x { padding-inline: 2.5rem; } }
 
   .field {
     width: 100%;

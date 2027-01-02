@@ -101,7 +101,7 @@ export default function Home() {
       {/* HERO: a big slider (left) and a small one (right) inside the page margins, each changes every 5 s */}
       <section aria-label="অফার ও নতুন আসা" className="container-x pt-4 md:pt-6">
         <div className={`grid gap-3 md:gap-4 ${slides.side.length ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}>
-          <HeroSlider images={slides.main} phoneFirst={c.hero_image_mobile} label="প্রধান ব্যানার" className={`on-dark ${showText ? 'h-[460px] md:h-[440px] lg:h-[480px]' : 'h-[220px] sm:h-[320px] md:h-[440px] lg:h-[480px]'}`}>
+          <HeroSlider images={slides.main} phoneFirst={c.hero_image_mobile} label="প্রধান ব্যানার" className={`on-dark ${showText ? 'h-[460px] md:h-[400px] lg:h-auto lg:min-h-[400px] lg:aspect-[5/2]' : 'aspect-[16/9] md:aspect-[5/2]'}`}>
             {showText && (
               <>
                 <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/85 to-brand-950/45 md:bg-gradient-to-r md:from-brand-950/95 md:via-brand-950/75 md:via-55% md:to-transparent" aria-hidden />
@@ -121,8 +121,8 @@ export default function Home() {
           </HeroSlider>
           {slides.side.length > 0 && (
             sideHref
-              ? <SideLink href={sideHref} className="block h-[180px] sm:h-[260px] lg:h-auto"><HeroSlider images={slides.side} arrows={false} dots={false} label="ছোট ব্যানার" className="size-full" /></SideLink>
-              : <div className="h-[180px] sm:h-[260px] lg:h-auto"><HeroSlider images={slides.side} arrows={false} dots={false} label="ছোট ব্যানার" className="size-full" /></div>
+              ? <SideLink href={sideHref} className="block aspect-[16/9] sm:aspect-[2/1] lg:aspect-auto"><HeroSlider images={slides.side} arrows={false} dots={false} label="ছোট ব্যানার" className="size-full" /></SideLink>
+              : <div className="aspect-[16/9] sm:aspect-[2/1] lg:aspect-auto"><HeroSlider images={slides.side} arrows={false} dots={false} label="ছোট ব্যানার" className="size-full" /></div>
           )}
         </div>
         {!showText && <h1 className="sr-only">{c.hero_title}</h1>}

@@ -48,14 +48,14 @@ export default function ContentPage() {
                 <ImageField label="Image 1 for phones (optional)" value={s.hero_image_mobile || ''} onChange={set('hero_image_mobile')} />
                 {[2, 3, 4, 5].map((n) => <ImageField key={n} label={`Image ${n} (optional)`} value={s['hero_image_' + n] || ''} onChange={set('hero_image_' + n)} />)}
               </div>
-              <p className="mt-2 text-sm text-ink-subtle">Best size 1600×920 px (landscape), JPG/WEBP under 3 MB. Only the first image has a phone version; the others are cropped to fit.</p>
+              <p className="mt-2 text-sm text-ink-subtle">Best size 1970×790 px (wide, 5:2), JPG/WEBP under 3 MB. Keep text away from the far left/right edges. Only the first image has a phone version; the others are cropped to fit.</p>
             </div>
             <div className="sm:col-span-2 border-t border-line pt-4"><p className="text-sm font-semibold">Small banner (right) — up to 5 images, they change every 5 seconds</p>
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
                 <ImageField label="Image 1" value={s.hero_side_image || ''} onChange={set('hero_side_image')} />
                 {[2, 3, 4, 5].map((n) => <ImageField key={n} label={`Image ${n} (optional)`} value={s['hero_side_image_' + n] || ''} onChange={set('hero_side_image_' + n)} />)}
               </div>
-              <p className="mt-2 text-sm text-ink-subtle">Best size 800×1000 px (portrait). On phones it sits under the big banner.</p>
+              <p className="mt-2 text-sm text-ink-subtle">Best size 960×790 px (almost square). On phones it sits under the big banner.</p>
               <Input label="Small banner link (optional)" value={s.hero_side_link || ''} onChange={up('hero_side_link')} placeholder={ph('hero_side_link')} hint={LINK_HINT} className="mt-3" error={s.hero_side_link && !safeHref(s.hero_side_link) ? 'Link must start with https:// or /' : undefined} />
             </div>
             <label className="flex items-start gap-3 rounded-[var(--radius-md)] border border-line p-3 sm:col-span-2">
