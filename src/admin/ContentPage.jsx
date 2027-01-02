@@ -48,7 +48,7 @@ export default function ContentPage() {
                 <ImageField label="Image 1 for phones (optional)" value={s.hero_image_mobile || ''} onChange={set('hero_image_mobile')} />
                 {[2, 3, 4, 5].map((n) => <ImageField key={n} label={`Image ${n} (optional)`} value={s['hero_image_' + n] || ''} onChange={set('hero_image_' + n)} />)}
               </div>
-              <p className="mt-2 text-sm text-ink-subtle">Best size 1970×790 px (wide, 5:2), JPG/WEBP under 3 MB. Keep text away from the far left/right edges. Only the first image has a phone version; the others are cropped to fit.</p>
+              <p className="mt-2 text-sm text-ink-subtle">Best size 1970×790 px (wide, 5:2), any JPG/PNG/WEBP (big files are shrunk automatically). Keep text away from the far left/right edges. Only the first image has a phone version; the others are cropped to fit.</p>
             </div>
             <div className="sm:col-span-2 border-t border-line pt-4"><p className="text-sm font-semibold">Small banner (right) — up to 5 images, they change every 5 seconds</p>
               <div className="mt-3 grid gap-4 sm:grid-cols-2">

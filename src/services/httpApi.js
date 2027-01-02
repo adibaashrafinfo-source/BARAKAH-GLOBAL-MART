@@ -1,4 +1,5 @@
 // LIVE adapter — talks to the PHP + MySQL API in server/api (cPanel).
+import { prepareUpload } from './image'
 const BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 const TOKEN_KEY = 'bgm_token'
 
@@ -24,7 +25,10 @@ async function request(method, path, body, isForm = false) {
   }
   let data = null
   try { data = await res.json() } catch { /* empty */ }
-  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.fields)
+  if (!res.ok) {
+    const fallback = res.status === 413 ? 'ফাইলটি সার্ভারের সীমার চেয়ে বড়। ছোট ছবি দিন।' : res.status === 401 ? 'আবার লগইন করুন' : res.status >= 500 ? 'সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।' : `Request failed (${res.status})`
+    throw new ApiError(data?.error || fallback, res.status, data?.fields)
+  }
   return data
 }
 const get = (p, params) => request('GET', p + qs(params))
@@ -86,7 +90,7 @@ export const httpApi = {
     reports: (params) => get('/admin/reports', params),
     settings: () => get('/admin/settings'),
     saveSettings: (b) => put('/admin/settings', b),
-    upload: (file) => { const f = new FormData(); f.append('file', file); return request('POST', '/admin/upload', f, true) },
+    upload: async (file) => { const f = new FormData(); f.append('file', await prepareUpload(file), 'image'); return request('POST', '/admin/upload', f, true) },
     resetDemo: async () => ({ ok: false }),
   },
 }

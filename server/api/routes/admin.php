@@ -600,7 +600,14 @@ function admin_dashboard(): array {
 
 function handle_upload(): array {
     $f = $_FILES['file'] ?? null;
-    if (!$f || $f['error'] !== UPLOAD_ERR_OK) throw new ApiError('ফাইল আপলোড হয়নি', 422);
+    if (!$f) {   // PHP drops the whole body when it is bigger than post_max_size
+        $lim = trim((string) ini_get('post_max_size'));
+        throw new ApiError((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 ? "ছবিটি সার্ভারের সীমার ($lim) চেয়ে বড়। ছোট ছবি দিন।" : 'ফাইল আপলোড হয়নি', 422);
+    }
+    if ($f['error'] !== UPLOAD_ERR_OK) {
+        $why = [UPLOAD_ERR_INI_SIZE => 'ছবিটি সার্ভারের সীমা (' . ini_get('upload_max_filesize') . ') ছাড়িয়ে গেছে। ছোট ছবি দিন।', UPLOAD_ERR_FORM_SIZE => 'ছবিটি অনেক বড়। ছোট ছবি দিন।', UPLOAD_ERR_PARTIAL => 'আপলোড মাঝপথে থেমে গেছে, আবার চেষ্টা করুন।', UPLOAD_ERR_NO_TMP_DIR => 'সার্ভারে temp ফোল্ডার নেই (hosting support কে জানান)।', UPLOAD_ERR_CANT_WRITE => 'সার্ভারে ফাইল লেখা যাচ্ছে না (hosting support কে জানান)।'][$f['error']] ?? 'ফাইল আপলোড হয়নি';
+        throw new ApiError($why, 422);
+    }
     if ($f['size'] > (int) cfg('max_upload_mb', 3) * 1024 * 1024) throw new ApiError('ছবির সাইজ ' . cfg('max_upload_mb', 3) . 'MB এর কম হতে হবে', 422);
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
     $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;

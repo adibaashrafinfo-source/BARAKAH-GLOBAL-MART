@@ -387,7 +387,7 @@ export function ImageField({ label, value, onChange, className = '' }) {
       <div className="flex items-center gap-3">
         {value ? <img src={value} alt="" className="size-16 rounded-[var(--radius-md)] border border-line object-cover" /> : <span className="flex size-16 items-center justify-center rounded-[var(--radius-md)] border border-dashed border-line-strong text-xs text-ink-subtle">No image</span>}
         <label className="inline-flex h-10 cursor-pointer items-center rounded-[var(--radius-md)] border border-line-strong px-3 text-sm font-medium hover:border-brand-700">
-          {busy ? 'Uploading…' : 'Upload'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={pick} />
+          {busy ? 'Uploading…' : 'Upload'}<input type="file" accept="image/*" className="sr-only" onChange={pick} />
         </label>
         {value && <button type="button" onClick={() => onChange('')} className="text-sm text-ink-muted underline">Remove</button>}
       </div>
