@@ -104,7 +104,7 @@ export default function Home() {
           <HeroSlider images={slides.main} phoneFirst={c.hero_image_mobile} label="প্রধান ব্যানার" className={`on-dark ${showText ? 'h-[460px] md:h-[440px] lg:h-[480px]' : 'h-[220px] sm:h-[320px] md:h-[440px] lg:h-[480px]'}`}>
             {showText && (
               <>
-                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/70 to-brand-950/10 md:bg-gradient-to-r md:from-brand-950/90 md:via-brand-950/55 md:to-transparent" aria-hidden />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950 via-brand-950/85 to-brand-950/45 md:bg-gradient-to-r md:from-brand-950/95 md:via-brand-950/75 md:via-55% md:to-transparent" aria-hidden />
                 <div className="flex h-full items-end p-6 pb-14 md:items-center md:p-10 lg:p-14">
                   <div className="hero-rise max-w-xl text-white">
                     <p className="mb-3 text-brand-200">{c.hero_eyebrow}</p>
